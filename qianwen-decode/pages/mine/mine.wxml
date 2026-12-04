@@ -1,0 +1,182 @@
+<view class="page">
+  <!-- 一体化匠人档案卡（头像头图 + 统计数据栏无缝整合） -->
+  <view class="profile-card">
+    <view class="hero">
+      <view class="hero-inner-frame"></view>
+      <view class="seal-avatar">
+        <text class="seal-char">黔</text>
+      </view>
+      <view class="hero-info">
+        <view class="hero-name-row">
+          <text class="hero-title">{{authState === 'signed-in' ? user.name : '黔纹解码'}}</text>
+          <text class="sync-pill" wx:if="{{authState === 'signed-in'}}">云端已同步</text>
+        </view>
+        <text class="hero-sub">{{authState === 'signed-in' ? '个人非遗纹样与色谱资产库' : '非遗纹样设计工具 · 登录后同步云端'}}</text>
+      </view>
+      <text class="signout" wx:if="{{authState === 'signed-in'}}" bindtap="onSignOut">退出</text>
+    </view>
+
+    <view class="stats" wx:if="{{authState === 'signed-in'}}">
+      <view class="stat-item {{activeTab === 'favorites' ? 'stat-active' : ''}}" data-key="favorites" bindtap="onTabTap">
+        <text class="stat-num">{{favorites.length}}</text>
+        <text class="stat-label">收藏纹样</text>
+      </view>
+      <view class="stat-item {{activeTab === 'palettes' ? 'stat-active' : ''}}" data-key="palettes" bindtap="onTabTap">
+        <text class="stat-num">{{palettes.length}}</text>
+        <text class="stat-label">配色方案</text>
+      </view>
+      <view class="stat-item {{activeTab === 'orders' ? 'stat-active' : ''}}" data-key="orders" bindtap="onTabTap">
+        <text class="stat-num">{{orders.length}}</text>
+        <text class="stat-label">打样单</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="checking paper-card" wx:if="{{authState === 'checking'}}">
+    <text class="checking-text">正在恢复云端档案…</text>
+  </view>
+
+  <!-- 未登录态 -->
+  <view class="signed-out-wrap" wx:elif="{{authState === 'signed-out'}}">
+    <view class="paper-card guest-banner">
+      <image class="empty-illus" src="/assets/mine/empty-motif.png" mode="aspectFit" />
+      <text class="guest-title">开启你的非遗纹样灵感库</text>
+      <text class="guest-desc">登录后可在工作台收藏纹样、保存色谱、管理 2.5D 打样单</text>
+    </view>
+    <login-panel bind:signedin="onSignedIn" />
+  </view>
+
+  <!-- 已登录资产视图 -->
+  <view wx:else>
+    <!-- 胶囊分段切换栏 -->
+    <view class="seg-bar">
+      <view
+        class="seg-tab {{activeTab === item.key ? 'seg-tab-active' : ''}}"
+        wx:for="{{tabs}}"
+        wx:key="key"
+        data-key="{{item.key}}"
+        bindtap="onTabTap"
+      >{{item.label}}</view>
+    </view>
+
+    <view class="load-error" wx:if="{{loadError}}">{{loadError}}</view>
+
+    <!-- 收藏纹样图文卡片 -->
+    <view class="asset-list" wx:if="{{activeTab === 'favorites'}}">
+      <view class="paper-card asset-card" wx:for="{{favorites}}" wx:key="id">
+        <view class="asset-main" data-id="{{item.patternId}}" bindtap="onOpenPattern">
+          <view class="asset-thumb">
+            <pattern-thumb pattern="{{item.thumbPattern}}" size="112rpx" bg="auto" />
+          </view>
+          <view class="asset-body">
+            <view class="title-line">
+              <text class="asset-title">{{item.patternName}}</text>
+              <text class="date-tag" wx:if="{{item.dateText}}">{{item.dateText}}</text>
+            </view>
+            <text class="asset-sub">{{item.craft}} · {{item.region}}</text>
+            <view class="mini-ribbon">
+              <view
+                class="mini-seg"
+                wx:for="{{item.paletteView}}"
+                wx:for-item="c"
+                wx:key="hex"
+                style="flex:{{c.ratio || 1}};background:{{c.hex}};"
+              ></view>
+            </view>
+          </view>
+        </view>
+        <text class="asset-del" data-kind="favorites" data-id="{{item.id}}" bindtap="onRemove">移除</text>
+      </view>
+
+      <view class="paper-card empty-box" wx:if="{{favorites.length === 0}}">
+        <image class="empty-illus" src="/assets/mine/empty-motif.png" mode="aspectFit" />
+        <text class="empty-title">还没有收藏纹样</text>
+        <text class="empty-desc">在发现页检索或工作台查看时，点亮星标即可收录</text>
+        <view class="empty-cta" bindtap="onGoDiscover">去发现页探索纹样</view>
+      </view>
+    </view>
+
+    <!-- 配色方案卡片 -->
+    <view class="asset-list" wx:elif="{{activeTab === 'palettes'}}">
+      <view class="paper-card palette-card" wx:for="{{palettes}}" wx:key="id">
+        <view class="palette-top">
+          <view class="palette-left" data-id="{{item.patternId}}" bindtap="onOpenPattern">
+            <pattern-thumb pattern="{{item.thumbPattern}}" size="72rpx" bg="auto" />
+            <view class="palette-meta">
+              <text class="asset-title">{{item.name}}</text>
+              <text class="asset-sub" wx:if="{{item.patternName}}">源自 {{item.patternName}} {{item.dateText ? '· ' + item.dateText : ''}}</text>
+            </view>
+          </view>
+          <text class="asset-del" data-kind="palettes" data-id="{{item.id}}" bindtap="onRemove">删除</text>
+        </view>
+
+        <view class="palette-ribbon">
+          <view
+            class="mini-seg"
+            wx:for="{{item.colorsView}}"
+            wx:for-item="c"
+            wx:key="hex"
+            style="flex:{{c.ratio || 1}};background:{{c.hex}};"
+          ></view>
+        </view>
+
+        <view class="palette-hex-row">
+          <view class="hex-pill" wx:for="{{item.colorsView}}" wx:for-item="c" wx:key="hex">
+            <view class="hex-dot" style="background:{{c.hex}};"></view>
+            <text class="hex-code">{{c.hex}}</text>
+          </view>
+        </view>
+
+        <view class="palette-actions">
+          <text class="pal-act-btn" data-index="{{index}}" bindtap="onCopyPalette">复制色值</text>
+          <text class="pal-act-btn" data-index="{{index}}" bindtap="onCopyPaletteCss">复制 CSS</text>
+          <text class="pal-act-btn pal-act-primary" data-index="{{index}}" bindtap="onApplyPaletteWorkshop">去工坊试样 →</text>
+        </view>
+      </view>
+
+      <view class="paper-card empty-box" wx:if="{{palettes.length === 0}}">
+        <image class="empty-illus" src="/assets/mine/empty-motif.png" mode="aspectFit" />
+        <text class="empty-title">配色库暂空</text>
+        <text class="empty-desc">在工作台展开纹样后，可将传统或轮换配色方案存入此处</text>
+        <view class="empty-cta" bindtap="onGoDiscover">去挑选纹样配色</view>
+      </view>
+    </view>
+
+    <!-- 打样单图文卡片 -->
+    <view class="asset-list" wx:else>
+      <view class="paper-card asset-card" wx:for="{{orders}}" wx:key="id">
+        <view class="asset-main" data-id="{{item.patternId}}" bindtap="onOpenOrderWorkshop">
+          <view class="asset-thumb">
+            <pattern-thumb pattern="{{item.thumbPattern}}" size="112rpx" bg="auto" />
+          </view>
+          <view class="asset-body">
+            <view class="order-title-row">
+              <text class="order-badge">{{item.product}}</text>
+              <text class="asset-title">{{item.patternName}}</text>
+            </view>
+            <text class="asset-sub mono">单号 {{item.orderNo}} {{item.dateText ? '· ' + item.dateText : ''}}</text>
+            <view class="mini-ribbon">
+              <view
+                class="mini-seg"
+                wx:for="{{item.paletteView}}"
+                wx:for-item="c"
+                wx:key="hex"
+                style="flex:{{c.ratio || 1}};background:{{c.hex}};"
+              ></view>
+            </view>
+          </view>
+        </view>
+        <text class="asset-del" data-kind="orders" data-id="{{item.id}}" bindtap="onRemove">删除</text>
+      </view>
+
+      <view class="paper-card empty-box" wx:if="{{orders.length === 0}}">
+        <image class="empty-illus" src="/assets/mine/empty-motif.png" mode="aspectFit" />
+        <text class="empty-title">暂无打样记录</text>
+        <text class="empty-desc">前往周边工坊在白坯上实时贴图，并保存打样方案</text>
+        <view class="empty-cta" bindtap="onGoWorkshop">前往 2.5D 工坊</view>
+      </view>
+    </view>
+
+    <view class="footer">黔纹解码 · 贵州非遗纹样数字工作台</view>
+  </view>
+</view>

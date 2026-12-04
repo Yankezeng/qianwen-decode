@@ -1,0 +1,373 @@
+.page {
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: 10rpx 24rpx calc(210rpx + env(safe-area-inset-bottom));
+}
+
+.stage-panel,
+.panel {
+  margin-bottom: 18rpx;
+  padding: 22rpx;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16rpx;
+}
+
+.stage-title-row {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+}
+
+.section-title {
+  color: var(--ink-indigo, #1B365D);
+  font-size: 28rpx;
+  font-weight: 700;
+}
+
+.panel-hint {
+  color: var(--ink-muted, #8A97A6);
+  font-size: 20rpx;
+}
+
+.theme-dots {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.theme-dot {
+  width: 26rpx;
+  height: 26rpx;
+  border-radius: 50%;
+  border: 2rpx solid #D5D0C5;
+}
+
+.theme-dot-active {
+  box-shadow: 0 0 0 2rpx #FCFBF8, 0 0 0 5rpx var(--accent-vermilion, #C83E37);
+}
+
+.print-mode-seg {
+  display: flex;
+  padding: 4rpx;
+  border-radius: 999rpx;
+  background: var(--bg-stage-soft, #F2F5FA);
+}
+
+.print-seg-item {
+  padding: 6rpx 18rpx;
+  border-radius: 999rpx;
+  color: var(--ink-gray, #4B5B6B);
+  font-size: 20rpx;
+}
+
+.print-seg-active {
+  background: var(--ink-indigo, #1B365D);
+  color: #FCFBF8;
+  font-weight: 600;
+}
+
+/* 2.5D Canvas 合成舞台 */
+.preview-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1rpx solid var(--line-hair, #E5E2DA);
+  border-radius: 16rpx;
+  overflow: hidden;
+}
+
+.mockup-canvas {
+  display: block;
+  width: 560rpx;
+  height: 560rpx;
+}
+
+.stage-export-pill {
+  position: absolute;
+  right: 14rpx;
+  bottom: 14rpx;
+  padding: 8rpx 18rpx;
+  border-radius: 999rpx;
+  background: rgba(252, 251, 248, 0.90);
+  border: 1rpx solid rgba(27, 54, 93, 0.16);
+  color: var(--ink-indigo, #1B365D);
+  font-size: 20rpx;
+  font-weight: 600;
+  box-shadow: 0 4rpx 12rpx rgba(27, 54, 93, 0.10);
+}
+
+/* 贴图比例滑块 */
+.scale-control {
+  display: flex;
+  align-items: center;
+  margin-top: 14rpx;
+  padding: 4rpx 6rpx;
+}
+
+.scale-label {
+  color: var(--ink-muted, #8A97A6);
+  font-size: 21rpx;
+  flex-shrink: 0;
+}
+
+.scale-slider {
+  flex: 1;
+  margin: 0 18rpx;
+}
+
+.scale-val {
+  width: 64rpx;
+  text-align: right;
+  color: var(--ink-indigo, #1B365D);
+  font-size: 21rpx;
+  font-family: monospace;
+  font-weight: 600;
+}
+
+/* 品类选择卡片 */
+.product-list {
+  display: flex;
+  gap: 12rpx;
+  margin-top: 10rpx;
+}
+
+.product-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16rpx 8rpx;
+  border: 1rpx solid var(--line-hair, #E5E2DA);
+  border-radius: 14rpx;
+  background: var(--bg-paper, #F5F4EF);
+  color: var(--ink-gray, #4B5B6B);
+}
+
+.product-active {
+  border-color: var(--ink-indigo, #1B365D);
+  background: var(--ink-indigo, #1B365D);
+  color: #FCFBF8;
+  box-shadow: 0 6rpx 16rpx rgba(27, 54, 93, 0.16);
+}
+
+.product-icon {
+  width: 52rpx;
+  height: 52rpx;
+  margin-bottom: 6rpx;
+}
+
+.product-label {
+  font-size: 23rpx;
+  font-weight: 700;
+}
+
+.product-sub {
+  margin-top: 2rpx;
+  font-size: 18rpx;
+  opacity: 0.72;
+}
+
+/* 纹样选择器 */
+.picker-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12rpx 18rpx;
+  border: 1rpx solid var(--line-hair, #E5E2DA);
+  border-radius: 14rpx;
+  background: var(--bg-paper, #F5F4EF);
+}
+
+.picker-left {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.picker-meta {
+  display: flex;
+  flex-direction: column;
+}
+
+.picker-name {
+  color: var(--ink-indigo, #1B365D);
+  font-size: 25rpx;
+  font-weight: 700;
+}
+
+.picker-craft {
+  margin-top: 3rpx;
+  color: var(--ink-muted, #8A97A6);
+  font-size: 19rpx;
+}
+
+.picker-arrow {
+  color: var(--ink-gray, #4B5B6B);
+  font-size: 21rpx;
+}
+
+.photo-btn {
+  display: flex;
+  align-items: center;
+  margin-top: 14rpx;
+  padding: 18rpx;
+  border: 1rpx dashed var(--line-strong, #D5D0C5);
+  border-radius: 14rpx;
+  background: var(--bg-paper, #F5F4EF);
+}
+
+.photo-icon {
+  display: flex;
+  width: 56rpx;
+  height: 56rpx;
+  margin-right: 16rpx;
+  align-items: center;
+  justify-content: center;
+  border: 1rpx solid var(--ink-indigo, #1B365D);
+  border-radius: 12rpx;
+  color: var(--ink-indigo, #1B365D);
+  font-size: 34rpx;
+}
+
+.photo-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.photo-title {
+  color: var(--ink-indigo, #1B365D);
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.photo-desc {
+  margin-top: 4rpx;
+  color: var(--ink-muted, #8A97A6);
+  font-size: 20rpx;
+}
+
+/* 打样单列表 */
+.signout {
+  padding: 5rpx 14rpx;
+  border: 1rpx solid var(--line-hair, #E5E2DA);
+  border-radius: 999rpx;
+  color: var(--ink-muted, #8A97A6);
+  font-size: 19rpx;
+}
+
+.order-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.order-item {
+  display: flex;
+  align-items: center;
+  padding: 14rpx 0;
+  border-top: 1rpx solid var(--line-hair, #E5E2DA);
+}
+
+.order-item:first-child {
+  border-top: 0;
+}
+
+.order-thumb {
+  flex-shrink: 0;
+  margin-right: 16rpx;
+  border: 1rpx solid var(--line-hair, #E5E2DA);
+  border-radius: 10rpx;
+  overflow: hidden;
+}
+
+.order-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.order-top {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+}
+
+.order-product-tag {
+  padding: 2rpx 10rpx;
+  border-radius: 6rpx;
+  background: rgba(27, 54, 93, 0.08);
+  color: var(--ink-indigo, #1B365D);
+  font-size: 18rpx;
+  font-weight: 600;
+}
+
+.order-name {
+  color: var(--ink-indigo, #1B365D);
+  font-size: 25rpx;
+  font-weight: 600;
+}
+
+.order-no {
+  margin-top: 5rpx;
+  color: var(--ink-muted, #8A97A6);
+  font-size: 20rpx;
+  font-family: monospace;
+}
+
+.order-chips {
+  display: flex;
+  gap: 6rpx;
+  margin-top: 8rpx;
+}
+
+.order-chip {
+  width: 26rpx;
+  height: 11rpx;
+  border-radius: 4rpx;
+  border: 1rpx solid rgba(27, 54, 93, 0.1);
+}
+
+.order-del {
+  padding: 7rpx 15rpx;
+  border: 1rpx solid rgba(200, 62, 55, 0.3);
+  border-radius: 999rpx;
+  color: var(--accent-vermilion, #C83E37);
+  font-size: 19rpx;
+}
+
+.order-empty {
+  padding: 28rpx 0;
+  color: var(--ink-muted, #8A97A6);
+  font-size: 22rpx;
+  text-align: center;
+}
+
+.submit-btn {
+  margin-top: 16rpx;
+  padding: 22rpx 0;
+  border-radius: 14rpx;
+  background: var(--accent-vermilion, #C83E37);
+  color: #FCFBF8;
+  font-size: 26rpx;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 0 6rpx 18rpx rgba(200, 62, 55, 0.20);
+}
+
+.btn-disabled {
+  opacity: 0.6;
+}
+
+.src-canvas {
+  position: fixed;
+  left: -9999rpx;
+  top: -9999rpx;
+  width: 480px;
+  height: 480px;
+}

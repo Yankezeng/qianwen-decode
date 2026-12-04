@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "周边打样工坊",
+  "usingComponents": {
+    "pattern-thumb": "../../components/pattern-thumb/index",
+    "login-panel": "../../components/login-panel/login-panel"
+  }
+}

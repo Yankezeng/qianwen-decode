@@ -1,0 +1,58 @@
+<view
+  class="thumb-box {{rounded ? 'thumb-rounded' : ''}} {{bg === 'transparent' ? 'thumb-checker' : ''}}"
+  style="width:{{size}};height:{{size}};background:{{bg === 'transparent' || bg === 'none' || bg === 'auto' ? '' : bg}};"
+>
+  <image
+    wx:if="{{imgSrc && !useFallbackCanvas}}"
+    class="thumb-img"
+    src="{{imgSrc}}"
+    mode="aspectFit"
+  />
+  <canvas
+    wx:if="{{useFallbackCanvas}}"
+    type="2d"
+    id="thumb-canvas"
+    class="thumb-canvas"
+  ></canvas>
+
+  <!-- 精密构图参考线叠加层 -->
+  <view class="guides-layer {{dark ? 'guides-on-dark' : ''}}" wx:if="{{showGuides}}">
+    <!-- 四角精密取景角标 -->
+    <view class="corner corner-tl"></view>
+    <view class="corner corner-tr"></view>
+    <view class="corner corner-bl"></view>
+    <view class="corner corner-br"></view>
+
+    <!-- 中心轴：所有模式均提供微弱中点准星，对称轴模式下突出十字轴 -->
+    <view class="axis-v {{activeGuide === 'symmetry' ? 'axis-vermilion' : 'axis-ink'}}"></view>
+    <view class="axis-h {{activeGuide === 'symmetry' ? 'axis-vermilion' : 'axis-ink'}}"></view>
+    <view class="center-crosshair"></view>
+
+    <!-- 九宫格 -->
+    <block wx:if="{{activeGuide === 'grid9'}}">
+      <view class="grid-v" style="left:33.333%;"></view>
+      <view class="grid-v" style="left:66.666%;"></view>
+      <view class="grid-h" style="top:33.333%;"></view>
+      <view class="grid-h" style="top:66.666%;"></view>
+    </block>
+
+    <!-- 对称轴对角辅助线 -->
+    <block wx:elif="{{activeGuide === 'symmetry'}}">
+      <view class="diag-line diag-1"></view>
+      <view class="diag-line diag-2"></view>
+    </block>
+
+    <!-- 放射线与同心靶环 -->
+    <block wx:elif="{{activeGuide === 'radial'}}">
+      <view class="diag-line diag-1"></view>
+      <view class="diag-line diag-2"></view>
+      <view class="radial-ring radial-ring-outer"></view>
+      <view class="radial-ring radial-ring-inner"></view>
+    </block>
+
+    <!-- 边缘坐标刻度标签 -->
+    <text class="tick-label tick-top">50</text>
+    <text class="tick-label tick-left">50</text>
+    <text class="tick-label tick-corner">0,0</text>
+  </view>
+</view>

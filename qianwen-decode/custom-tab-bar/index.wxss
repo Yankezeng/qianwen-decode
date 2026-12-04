@@ -1,0 +1,73 @@
+/* 外壳兼作底部遮罩：胶囊下方 24rpx 空隙里的滚动内容在这里渐隐，
+   否则文字会从胶囊和屏幕边缘之间漏出来 */
+.tab-shell {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 999;
+  box-sizing: border-box;
+  padding: 0 28rpx calc(24rpx + env(safe-area-inset-bottom));
+  background: linear-gradient(
+    180deg,
+    rgba(246, 247, 250, 0) 0%,
+    rgba(246, 247, 250, 0.82) 26%,
+    #F6F7FA 58%
+  );
+}
+
+/* 必须是实色：小程序没有 backdrop-filter，半透明白底会让下方文字
+   变成一层灰透上来，看起来像脏污 */
+.tab-bar {
+  display: flex;
+  align-items: center;
+  height: 124rpx;
+  padding: 0 12rpx;
+  border-radius: 44rpx;
+  background: #FFFFFF;
+  box-shadow:
+    0 18rpx 48rpx rgba(22, 42, 84, 0.13),
+    0 2rpx 8rpx rgba(22, 42, 84, 0.05);
+}
+
+.tab-item {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: #98A4B6;
+}
+
+.tab-indicator {
+  position: absolute;
+  top: 8rpx;
+  width: 28rpx;
+  height: 6rpx;
+  border-radius: 999rpx;
+  background: linear-gradient(135deg, #2F5AA8, #4A7FD6);
+}
+
+.tab-icon {
+  width: 42rpx;
+  height: 42rpx;
+  margin-top: 6rpx;
+}
+
+.tab-text {
+  margin-top: 4rpx;
+  font-size: 20rpx;
+  line-height: 1.2;
+}
+
+.tab-item-active {
+  color: #2F5AA8;
+  font-weight: 600;
+}
+
+/* 点击反馈：没有 hover 态时点了像没反应 */
+.tab-item-hover {
+  opacity: 0.62;
+}

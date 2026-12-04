@@ -1,0 +1,288 @@
+<view class="page" wx:if="{{pattern}}">
+  <!-- 顶部沉浸式暗/亮画布舞台（含定制导航栏贴顶延伸） -->
+  <view class="stage-hero {{isDarkStage ? 'stage-dark' : 'stage-light'}} {{bgKey === 'cloth' ? 'stage-cloth' : ''}}" style="background-color:{{bgColor}};">
+    <!-- 定制沉浸导航栏 -->
+    <view style="padding-top:{{statusBarHeight}}px;">
+      <view class="custom-nav" style="height:{{navHeight}}px;">
+        <view class="nav-back {{isDarkStage ? 'nav-btn-dark' : 'nav-btn-light'}}" bindtap="onBackTap">
+          <image class="nav-icon" src="/assets/icons/{{isDarkStage ? 'back-white' : 'back-indigo'}}.png" mode="aspectFit" />
+        </view>
+        <text class="nav-title {{isDarkStage ? 'nav-text-dark' : 'nav-text-light'}}">{{pattern.name}}</text>
+        <view class="nav-back nav-fav {{isDarkStage ? 'nav-btn-dark' : 'nav-btn-light'}}" bindtap="onToggleFav">
+          <image class="nav-icon" src="/assets/icons/{{isFav ? 'heart-active' : (isDarkStage ? 'heart-white' : 'heart-indigo')}}.png" mode="aspectFit" />
+        </view>
+      </view>
+    </view>
+
+    <!-- 舞台元信息 -->
+    <view class="stage-topbar">
+      <view class="stage-meta-pill {{isDarkStage ? 'pill-dark' : 'pill-light'}}">
+        <text>{{structureLabel}}</text>
+        <text class="pill-dot">·</text>
+        <text>{{bgLabel}}</text>
+      </view>
+    </view>
+
+    <!-- 核心纹样舞台 -->
+    <view class="stage-canvas-wrap">
+      <pattern-thumb
+        pattern="{{pattern}}"
+        size="500rpx"
+        mode="{{mode}}"
+        scale="{{stageScale}}"
+        showGuides="{{showGuides}}"
+        guideType="{{guideType}}"
+        bg="none"
+        dark="{{isDarkStage}}"
+        renderPx="{{560}}"
+      />
+      <view class="anatomy-badge" wx:if="{{showGuides}}">
+        <text>{{anatomyNote}}</text>
+      </view>
+    </view>
+
+    <!-- 参考线预设 + 缩放档位（开启参考线时或展开辅助时显示） -->
+    <view class="sub-tool-row">
+      <view class="scale-pills">
+        <text
+          class="sub-pill {{stageScale === item.key ? 'sub-pill-active' : ''}}"
+          wx:for="{{scales}}"
+          wx:key="key"
+          data-scale="{{item.key}}"
+          bindtap="onScaleTap"
+        >{{item.label}}</text>
+      </view>
+      <view class="guide-preset-bar" wx:if="{{showGuides}}">
+        <text
+          class="guide-preset-item {{guideType === item.key ? 'guide-preset-active' : ''}}"
+          wx:for="{{guideTypes}}"
+          wx:key="key"
+          data-guide="{{item.key}}"
+          bindtap="onGuideTypeTap"
+        >{{item.label}}</text>
+      </view>
+    </view>
+
+    <!-- 底部悬浮工具条 -->
+    <view class="float-toolbar">
+      <view class="tool-seg">
+        <view
+          class="tool-seg-item {{mode === item.key ? 'tool-seg-active' : ''}}"
+          wx:for="{{modes}}"
+          wx:key="key"
+          data-mode="{{item.key}}"
+          bindtap="onModeTap"
+        >{{item.label}}</view>
+      </view>
+
+      <view class="tool-divider"></view>
+
+      <view class="tool-bgs">
+        <view
+          class="tool-bg-dot {{bgKey === item.key ? 'tool-bg-active' : ''}} {{item.cloth ? 'tool-bg-cloth' : ''}}"
+          wx:for="{{bgs}}"
+          wx:key="key"
+          style="background-color:{{item.color}};"
+          data-key="{{item.key}}"
+          data-color="{{item.color}}"
+          bindtap="onBgTap"
+        ></view>
+      </view>
+
+      <view class="tool-divider"></view>
+
+      <view
+        class="tool-guide-btn {{showGuides ? 'tool-guide-on' : ''}}"
+        aria-label="切换参考线"
+        bindtap="onToggleGuides"
+      >
+        <image class="tool-guide-icon" src="/assets/icons/{{isDarkStage ? 'guides-white' : 'guides'}}.png" mode="aspectFit" />
+      </view>
+    </view>
+  </view>
+
+  <view class="content-wrap">
+    <!-- 纹样解读卡片 -->
+    <view class="paper-card panel">
+      <view class="info-head">
+        <view>
+          <text class="info-name">{{pattern.name}}</text>
+          <text class="info-meta">{{pattern.craft}} · {{pattern.region}}</text>
+        </view>
+        <text class="info-id">{{pattern.id}}</text>
+      </view>
+      <text class="info-note">{{pattern.decode_note}}</text>
+      <view class="axis-tags">
+        <text class="axis-tag" wx:for="{{pattern.semantics.mood_tags}}" wx:key="*this">{{item}}</text>
+      </view>
+    </view>
+
+    <!-- 比例色带 + 试色轮换 + 独立色卡块 -->
+    <view class="paper-card panel">
+      <view class="panel-head">
+        <view class="head-left">
+          <text class="section-title">纹样色谱解码</text>
+          <view class="swap-btn" bindtap="onSwapPalette">
+            <image class="panel-action-icon" src="/assets/icons/reset.png" mode="aspectFit" />
+            <text>轮换试色</text>
+          </view>
+          <text class="reset-pal-btn" wx:if="{{paletteSwapped}}" bindtap="onResetPalette">还原</text>
+        </view>
+        <view class="format-row">
+          <view
+            class="format-item {{exportFormat === item.key ? 'format-active' : ''}}"
+            wx:for="{{formats}}"
+            wx:key="key"
+            data-format="{{item.key}}"
+            bindtap="onFormatChange"
+          >{{item.label}}</view>
+        </view>
+      </view>
+
+      <view class="proportion-bar">
+        <view
+          class="proportion-seg"
+          wx:for="{{paletteView}}"
+          wx:key="hex"
+          style="flex:{{item.ratio}};background:{{item.hex}};"
+        ></view>
+      </view>
+      <text class="proportion-hint">点击色块单色复制 · 点击“轮换试色”可预览主辅色互换</text>
+
+      <view class="swatch-grid">
+        <view
+          class="swatch-card"
+          wx:for="{{paletteView}}"
+          wx:key="hex"
+          data-hex="{{item.hex}}"
+          data-rgb="{{item.rgbText}}"
+          bindtap="onCopyColor"
+        >
+          <view class="swatch-color" style="background:{{item.hex}};">
+            <text class="swatch-ratio">{{item.ratioPct}}%</text>
+            <view class="swatch-check" wx:if="{{copied === item.hex}}">✓</view>
+          </view>
+          <view class="swatch-body">
+            <text class="swatch-name">{{item.name}}</text>
+            <text class="swatch-val">{{exportFormat === 'rgb' ? item.rgbText : item.hex}}</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="export-actions">
+        <view class="export-btn export-primary" bindtap="onCopyAll">复制整套配色</view>
+        <view class="export-btn" bindtap="onExportPaletteImage">生成色卡图</view>
+      </view>
+      <view class="save-palette" bindtap="onSavePalette">存入我的云端配色库 →</view>
+    </view>
+
+    <!-- 二次绘制底图预览与参数导出卡 -->
+    <view class="paper-card panel">
+      <view class="panel-head">
+        <text class="section-title">二次绘制底图</text>
+        <text class="panel-hint">长按预览可存相册</text>
+      </view>
+
+      <view class="base-export-box">
+        <view class="base-preview-wrap">
+          <pattern-thumb
+            pattern="{{pattern}}"
+            size="184rpx"
+            mode="{{mode}}"
+            scale="{{stageScale}}"
+            variant="{{baseStyle}}"
+            showGuides="{{baseWithGuides}}"
+            guideType="{{guideType}}"
+            bg="{{baseBg === 'transparent' ? 'transparent' : (baseBg === 'cloth' ? 'cloth' : '#F5F4EF')}}"
+          />
+        </view>
+        <view class="base-params">
+          <view class="param-row">
+            <text class="param-label">风格</text>
+            <view class="param-pills">
+              <text
+                class="param-pill {{baseStyle === 'lineart' ? 'param-pill-on' : ''}}"
+                data-style="lineart"
+                bindtap="onBaseStyleTap"
+              >线稿描摹</text>
+              <text
+                class="param-pill {{baseStyle === 'color' ? 'param-pill-on' : ''}}"
+                data-style="color"
+                bindtap="onBaseStyleTap"
+              >原色底纹</text>
+            </view>
+          </view>
+          <view class="param-row">
+            <text class="param-label">画底</text>
+            <view class="param-pills">
+              <text
+                class="param-pill {{baseBg === 'transparent' ? 'param-pill-on' : ''}}"
+                data-bg="transparent"
+                bindtap="onBaseBgTap"
+              >透明 PNG</text>
+              <text
+                class="param-pill {{baseBg === 'paper' ? 'param-pill-on' : ''}}"
+                data-bg="paper"
+                bindtap="onBaseBgTap"
+              >宣纸底</text>
+              <text
+                wx:if="{{isSilver}}"
+                class="param-pill {{baseBg === 'cloth' ? 'param-pill-on' : ''}}"
+                data-bg="cloth"
+                bindtap="onBaseBgTap"
+              >衬布底</text>
+            </view>
+          </view>
+          <view class="param-row">
+            <text class="param-label">辅助</text>
+            <view class="param-pills">
+              <text
+                class="param-pill {{baseWithGuides ? 'param-pill-on' : ''}}"
+                bindtap="onToggleBaseGuides"
+              >{{baseWithGuides ? '✓ 含参考线' : '无参考线'}}</text>
+              <text
+                class="param-pill {{baseScale === 2 ? 'param-pill-on' : ''}}"
+                data-scale="{{baseScale === 2 ? 1 : 2}}"
+                bindtap="onBaseScaleTap"
+              >{{baseScale === 2 ? '1440px' : '720px'}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="export-btn export-full" bindtap="onExportBase">生成高精绘制底图</view>
+    </view>
+
+    <!-- 同结构纹样 -->
+    <view class="paper-card panel" wx:if="{{related.length > 0}}">
+      <view class="panel-head">
+        <text class="section-title">同结构纹样延展</text>
+      </view>
+      <view class="related-list">
+        <view
+          class="related-item"
+          wx:for="{{related}}"
+          wx:key="id"
+          data-id="{{item.id}}"
+          bindtap="onOpenRelated"
+        >
+          <pattern-thumb pattern="{{item}}" size="88rpx" bg="auto" />
+          <view class="related-info">
+            <text class="related-name">{{item.name}}</text>
+            <text class="related-craft">{{item.craft}}</text>
+          </view>
+          <image class="related-arrow" src="/assets/icons/chevron.png" mode="aspectFit" />
+        </view>
+      </view>
+    </view>
+
+  </view>
+
+  <view class="workshop-cta" bindtap="onGoWorkshop">
+    <text>带入此纹样 · 去 2.5D 周边打样</text>
+    <image class="workshop-cta-icon" src="/assets/icons/arrow-right-white.png" mode="aspectFit" />
+  </view>
+
+  <canvas type="2d" id="palette-canvas" class="offscreen-canvas"></canvas>
+  <canvas type="2d" id="base-export-canvas" class="offscreen-canvas"></canvas>
+</view>

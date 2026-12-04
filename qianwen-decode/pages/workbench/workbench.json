@@ -1,0 +1,7 @@
+{
+  "navigationStyle": "custom",
+  "navigationBarTitleText": "纹样工作台",
+  "usingComponents": {
+    "pattern-thumb": "../../components/pattern-thumb/index"
+  }
+}

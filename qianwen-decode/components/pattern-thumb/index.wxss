@@ -1,0 +1,220 @@
+.thumb-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.thumb-rounded {
+  border-radius: 12rpx;
+}
+
+/* 透明底棋盘格（二次绘制底图预览使用） */
+.thumb-checker {
+  background-color: #FAF9F4;
+  background-image:
+    linear-gradient(45deg, rgba(27, 54, 93, 0.06) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(27, 54, 93, 0.06) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(27, 54, 93, 0.06) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(27, 54, 93, 0.06) 75%);
+  background-size: 24rpx 24rpx;
+  background-position: 0 0, 0 12rpx, 12rpx -12rpx, -12rpx 0;
+}
+
+.thumb-img,
+.thumb-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* 精密参考线叠加层 */
+.guides-layer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.corner {
+  position: absolute;
+  width: 16rpx;
+  height: 16rpx;
+  border-color: rgba(27, 54, 93, 0.45);
+  border-style: solid;
+  border-width: 0;
+}
+
+.corner-tl { top: 8rpx; left: 8rpx; border-top-width: 2rpx; border-left-width: 2rpx; }
+.corner-tr { top: 8rpx; right: 8rpx; border-top-width: 2rpx; border-right-width: 2rpx; }
+.corner-bl { bottom: 8rpx; left: 8rpx; border-bottom-width: 2rpx; border-left-width: 2rpx; }
+.corner-br { bottom: 8rpx; right: 8rpx; border-bottom-width: 2rpx; border-right-width: 2rpx; }
+
+.axis-v {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 0;
+}
+
+.axis-h {
+  position: absolute;
+  right: 0;
+  left: 0;
+  top: 50%;
+  height: 0;
+}
+
+.axis-vermilion.axis-v {
+  border-left: 1rpx dashed rgba(200, 62, 55, 0.72);
+}
+
+.axis-vermilion.axis-h {
+  border-top: 1rpx dashed rgba(200, 62, 55, 0.72);
+}
+
+.axis-ink.axis-v {
+  border-left: 1rpx dashed rgba(27, 54, 93, 0.32);
+}
+
+.axis-ink.axis-h {
+  border-top: 1rpx dashed rgba(27, 54, 93, 0.32);
+}
+
+.center-crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 12rpx;
+  height: 12rpx;
+  transform: translate(-50%, -50%);
+  border: 1rpx solid rgba(200, 62, 55, 0.8);
+  border-radius: 50%;
+}
+
+.grid-v {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 1rpx dashed rgba(27, 54, 93, 0.28);
+}
+
+.grid-h {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 0;
+  border-top: 1rpx dashed rgba(27, 54, 93, 0.28);
+}
+
+.diag-line {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 141.4%;
+  height: 0;
+  border-top: 1rpx dashed rgba(27, 54, 93, 0.24);
+}
+
+.diag-1 {
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.diag-2 {
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+
+.radial-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border: 1rpx dashed rgba(200, 62, 55, 0.38);
+  border-radius: 50%;
+}
+
+.radial-ring-outer {
+  width: 78%;
+  height: 78%;
+}
+
+.radial-ring-inner {
+  width: 44%;
+  height: 44%;
+}
+
+.tick-label {
+  position: absolute;
+  color: rgba(27, 54, 93, 0.55);
+  font-size: 16rpx;
+  font-family: monospace;
+  line-height: 1;
+}
+
+.tick-top {
+  top: 6rpx;
+  left: 50%;
+  transform: translateX(6rpx);
+}
+
+.tick-left {
+  top: 50%;
+  left: 8rpx;
+  transform: translateY(-18rpx);
+}
+
+.tick-corner {
+  left: 12rpx;
+  bottom: 10rpx;
+}
+
+/* 暗底（靛蓝衬布）上参考线必须走浅色，否则整层辅助线埋进深靛里看不见 */
+.guides-on-dark .corner {
+  border-color: rgba(235, 240, 242, 0.5);
+}
+
+.guides-on-dark .axis-ink.axis-v {
+  border-left-color: rgba(235, 240, 242, 0.34);
+}
+
+.guides-on-dark .axis-ink.axis-h {
+  border-top-color: rgba(235, 240, 242, 0.34);
+}
+
+.guides-on-dark .axis-vermilion.axis-v {
+  border-left-color: rgba(214, 96, 88, 0.85);
+}
+
+.guides-on-dark .axis-vermilion.axis-h {
+  border-top-color: rgba(214, 96, 88, 0.85);
+}
+
+.guides-on-dark .grid-v {
+  border-left-color: rgba(235, 240, 242, 0.30);
+}
+
+.guides-on-dark .grid-h {
+  border-top-color: rgba(235, 240, 242, 0.30);
+}
+
+.guides-on-dark .diag-line {
+  border-top-color: rgba(235, 240, 242, 0.26);
+}
+
+.guides-on-dark .radial-ring {
+  border-color: rgba(214, 96, 88, 0.45);
+}
+
+.guides-on-dark .center-crosshair {
+  border-color: rgba(214, 96, 88, 0.9);
+}
+
+.guides-on-dark .tick-label {
+  color: rgba(235, 240, 242, 0.55);
+}

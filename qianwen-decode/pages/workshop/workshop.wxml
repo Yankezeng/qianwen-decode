@@ -1,0 +1,153 @@
+<view class="page">
+  <!-- 2.5D 曲面合成打样舞台（直接承接浅宣纸顶栏） -->
+  <view class="paper-card stage-panel">
+    <view class="panel-head">
+      <view class="stage-title-row">
+        <text class="section-title">{{productLabel}}打样</text>
+        <view class="theme-dots">
+          <view
+            class="theme-dot {{stageTheme === item.key ? 'theme-dot-active' : ''}}"
+            wx:for="{{stageThemes}}"
+            wx:key="key"
+            style="background:{{item.bg}};"
+            data-theme="{{item.key}}"
+            bindtap="onStageThemeTap"
+          ></view>
+        </view>
+      </view>
+      <view class="print-mode-seg">
+        <text
+          class="print-seg-item {{printMode === 'single' ? 'print-seg-active' : ''}}"
+          data-mode="single"
+          bindtap="onPrintModeTap"
+        >居中</text>
+        <text
+          class="print-seg-item {{printMode === 'tile4' ? 'print-seg-active' : ''}}"
+          data-mode="tile4"
+          bindtap="onPrintModeTap"
+        >满印</text>
+      </view>
+    </view>
+
+    <!-- Canvas 2D 曲面/折痕合成画布 -->
+    <view class="preview-stage">
+      <canvas type="2d" id="mockup-canvas" class="mockup-canvas"></canvas>
+      <view class="stage-export-pill" bindtap="onExportMockup">导出高清图</view>
+    </view>
+
+    <!-- 纹样缩放调节条 -->
+    <view class="scale-control">
+      <text class="scale-label">贴图比例</text>
+      <slider
+        class="scale-slider"
+        min="65"
+        max="125"
+        value="{{printScale}}"
+        activeColor="#1B365D"
+        backgroundColor="#E5E2DA"
+        block-size="16"
+        block-color="#C83E37"
+        bindchanging="onScaleChanging"
+        bindchange="onScaleChange"
+      />
+      <text class="scale-val">{{printScale}}%</text>
+    </view>
+
+    <!-- 品类选择器 -->
+    <view class="product-list">
+      <view
+        class="product-item {{product === item.key ? 'product-active' : ''}}"
+        wx:for="{{products}}"
+        wx:key="key"
+        data-key="{{item.key}}"
+        bindtap="onProductTap"
+      >
+        <image
+          class="product-icon"
+          src="/assets/workshop/icon-{{item.key}}{{product === item.key ? '-active' : ''}}.png"
+          mode="aspectFit"
+        />
+        <text class="product-label">{{item.label}}</text>
+        <text class="product-sub">{{item.sub}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 纹样来源选择 -->
+  <view class="paper-card panel">
+    <view class="panel-head">
+      <text class="section-title">纹样来源</text>
+      <text class="panel-hint">12 枚图谱可选</text>
+    </view>
+    <picker mode="selector" range="{{patternPicker}}" range-key="name" value="{{pickerIndex}}" bindchange="onPickerChange">
+      <view class="picker-btn">
+        <view class="picker-left">
+          <pattern-thumb pattern="{{previewPattern}}" size="64rpx" bg="auto" />
+          <view class="picker-meta">
+            <text class="picker-name">{{previewPattern.name}}</text>
+            <text class="picker-craft">{{previewPattern.craft}}</text>
+          </view>
+        </view>
+        <text class="picker-arrow">切换 ▾</text>
+      </view>
+    </picker>
+    <view class="photo-btn" bindtap="onTakePhoto">
+      <view class="photo-icon">＋</view>
+      <view class="photo-text">
+        <text class="photo-title">拍照 / 相册提取纹样</text>
+        <text class="photo-desc">{{extracted ? '已选图，像素提取能力待云环境接入' : '拍摄实物织锦/蜡染提取底纹（MVP 入口）'}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 云端打样单 -->
+  <view class="paper-card panel" wx:if="{{authState === 'checking'}}">
+    <text class="order-empty">正在检查登录状态…</text>
+  </view>
+
+  <view class="paper-card panel" wx:elif="{{authState === 'signed-out'}}">
+    <view class="panel-head">
+      <text class="section-title">登录后保存打样单</text>
+    </view>
+    <login-panel bind:signedin="onSignedIn" />
+  </view>
+
+  <view class="paper-card panel" wx:else>
+    <view class="panel-head">
+      <text class="section-title">云端打样单</text>
+      <text class="signout" bindtap="onSignOut">退出登录</text>
+    </view>
+    <view class="order-list" wx:if="{{orderList.length > 0}}">
+      <view class="order-item" wx:for="{{orderList}}" wx:key="id">
+        <view class="order-thumb">
+          <pattern-thumb pattern="{{item.thumbPattern}}" size="84rpx" bg="auto" />
+        </view>
+        <view class="order-main">
+          <view class="order-top">
+            <text class="order-product-tag">{{item.product}}</text>
+            <text class="order-name">{{item.patternName}}</text>
+          </view>
+          <text class="order-no">单号 {{item.orderNo}}</text>
+          <view class="order-chips" wx:if="{{item.palette && item.palette.length}}">
+            <view
+              class="order-chip"
+              wx:for="{{item.palette}}"
+              wx:for-item="c"
+              wx:key="hex"
+              style="background:{{c.hex}};"
+            ></view>
+          </view>
+        </view>
+        <text class="order-del" data-id="{{item.id}}" bindtap="onRemoveOrder">删除</text>
+      </view>
+    </view>
+    <view class="order-empty" wx:elif="{{orderError}}">{{orderError}}</view>
+    <view class="order-empty" wx:else>暂无打样记录，点击下方保存当前打样方案</view>
+    <view class="submit-btn {{submitting ? 'btn-disabled' : ''}}" bindtap="onSubmitOrder">
+      {{submitting ? '保存中…' : '保存为打样单'}}
+    </view>
+  </view>
+
+  <!-- 纹样离屏源画布 -->
+  <canvas type="2d" id="pattern-src-canvas" class="src-canvas"></canvas>
+</view>

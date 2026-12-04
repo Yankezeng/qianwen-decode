@@ -1,0 +1,21 @@
+# 小程序代码本体要提交，以下只排除本机环境和大体积素材
+
+# 数据集与实拍素材（约 798MB），不适合放 Git；需要时单独走网盘/对象存储
+_datasets/
+
+# WorkBuddy 会话数据与应用预览卡
+.workbuddy/
+*.genie
+
+# 微信开发者工具本机设置（每台机器不同）
+project.private.config.json
+
+# 依赖与构建产物（用 package.json / npm install 还原）
+node_modules/
+miniprogram_npm/
+*.log
+
+# 系统文件
+.DS_Store
+Thumbs.db
+desktop.ini

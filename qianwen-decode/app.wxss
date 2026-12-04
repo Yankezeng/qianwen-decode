@@ -1,0 +1,71 @@
+page {
+  /* Modern & Light：保留靛蓝 / 朱砂基因，去掉纸纹与发丝边框 */
+  --bg-paper: #F6F7FA;
+  --bg-paper-deep: #EBEFF5;
+  --bg-card: #FFFFFF;
+  --bg-stage-soft: #F2F5FA;
+  --ink-indigo: #16233B;
+  --ink-indigo-soft: #2F5AA8;
+  --ink-gray: #5A6A82;
+  --ink-muted: #98A4B6;
+  --line-hair: #ECEFF4;
+  --line-strong: #DDE3EC;
+  --accent-vermilion: #E0594A;
+  --accent-vermilion-soft: rgba(224, 89, 74, 0.10);
+  --brand-indigo: #2F5AA8;
+  --brand-indigo-light: #4A7FD6;
+  --brand-gradient: linear-gradient(135deg, #2F5AA8 0%, #4A7FD6 100%);
+  --accent-gradient: linear-gradient(135deg, #E0594A 0%, #EE7A5E 100%);
+
+  --fs-display: 56rpx;
+  --fs-title: 34rpx;
+  --fs-body: 28rpx;
+  --fs-caption: 22rpx;
+
+  --space-1: 8rpx;
+  --space-2: 16rpx;
+  --space-3: 24rpx;
+  --space-4: 32rpx;
+  --space-5: 48rpx;
+  --radius-sm: 20rpx;
+  --radius-md: 32rpx;
+  --radius-lg: 48rpx;
+  --shadow-card: 0 12rpx 44rpx rgba(22, 42, 84, 0.06);
+  --shadow-raised: 0 24rpx 64rpx rgba(22, 42, 84, 0.10);
+  --shadow-float: 0 36rpx 88rpx rgba(22, 42, 84, 0.16);
+
+  min-height: 100%;
+  background: var(--bg-paper);
+  color: var(--ink-indigo);
+  font-size: var(--fs-body);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  border-radius: var(--radius-md);
+}
+
+button::after {
+  border: 0;
+}
+
+.paper-card {
+  box-sizing: border-box;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-card);
+}
+
+.hairline-divider {
+  height: 1rpx;
+  background: var(--line-hair);
+}
+
+.ui-icon {
+  display: block;
+  width: 32rpx;
+  height: 32rpx;
+  flex-shrink: 0;
+}

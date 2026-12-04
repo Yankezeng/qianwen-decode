@@ -1,0 +1,45 @@
+{
+  "pages": [
+    "pages/discover/discover",
+    "pages/workbench/workbench",
+    "pages/workshop/workshop",
+    "pages/mine/mine"
+  ],
+  "window": {
+    "navigationBarTitleText": "黔纹解码",
+    "navigationBarBackgroundColor": "#F6F7FA",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#F6F7FA",
+    "backgroundTextStyle": "dark"
+  },
+  "tabBar": {
+    "custom": true,
+    "color": "#98A4B6",
+    "selectedColor": "#2F5AA8",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/discover/discover",
+        "text": "发现",
+        "iconPath": "assets/icons/tab-discover.png",
+        "selectedIconPath": "assets/icons/tab-discover-active.png"
+      },
+      {
+        "pagePath": "pages/workshop/workshop",
+        "text": "工坊",
+        "iconPath": "assets/icons/tab-workshop.png",
+        "selectedIconPath": "assets/icons/tab-workshop-active.png"
+      },
+      {
+        "pagePath": "pages/mine/mine",
+        "text": "我的",
+        "iconPath": "assets/icons/tab-mine.png",
+        "selectedIconPath": "assets/icons/tab-mine-active.png"
+      }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}
