@@ -41,10 +41,13 @@ function search(options) {
   const axisY = typeof options.axisY === 'number' ? options.axisY : 0.5;
   const tags = options.tags || [];
   const craft = options.craft || '全部';
+  const keyword = (options.keyword || '').trim();
 
   const list = patterns
     .filter(function (p) {
-      return craft === '全部' || p.craft.indexOf(craft) !== -1;
+      return (craft === '全部' || p.craft.indexOf(craft) !== -1) &&
+        (!keyword || p.name.indexOf(keyword) !== -1 || p.craft.indexOf(keyword) !== -1 ||
+        p.region.indexOf(keyword) !== -1 || p.decode_note.indexOf(keyword) !== -1);
     })
     .map(function (p) {
       return {

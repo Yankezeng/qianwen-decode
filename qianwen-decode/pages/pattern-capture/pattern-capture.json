@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "拍照识纹",
+  "usingComponents": {
+    "pattern-thumb": "../../components/pattern-thumb/index"
+  }
+}

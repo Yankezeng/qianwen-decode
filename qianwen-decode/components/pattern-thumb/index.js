@@ -1,6 +1,8 @@
 // 纹样渲染组件：基于非遗工艺级 Canvas 2D 矢量引擎绘制，支持离屏缓存 PNG，
 // 支持 craft 工艺材质区分、scale 缩放、单枚/四方/镜像拼贴与精密参考线叠加。
 const { renderPattern } = require('../../utils/pattern-renderer.js');
+const { drawVector } = require('../../utils/pattern-vector');
+const { isStickerId, readVector } = require('../../utils/vector-stickers');
 
 const CACHE = {};
 const CACHE_KEYS = [];
@@ -103,6 +105,7 @@ Component({
   data: {
     imgSrc: '',
     useFallbackCanvas: false,
+    missingSticker: false,
     activeGuide: 'symmetry',
   },
 
@@ -140,7 +143,21 @@ Component({
       const params = (p.render_params && typeof p.render_params === 'object') ? p.render_params : null;
       const dark = this.data.dark === true;
       const frame = this.data.frame !== false;
-      const key = makeCacheKey(motif, craft, p.palette, mode, variant, bg, px, scale, params, dark, frame);
+      const sticker = isStickerId(p.id);
+      let vector = null;
+      if (sticker) {
+        try { vector = readVector(p.id); } catch (error) {}
+        if (!vector) {
+          this._lastKey = '';
+          this._pendingKey = '';
+          this.setData({ imgSrc: '', useFallbackCanvas: false, missingSticker: true });
+          return;
+        }
+      }
+      if (this.data.missingSticker) this.setData({ missingSticker: false });
+      const key = sticker
+        ? [p.id, px, p.palette[0].hex].join('|')
+        : makeCacheKey(motif, craft, p.palette, mode, variant, bg, px, scale, params, dark, frame);
 
       // 渲染参数完全没变（列表重排、父级 setData 等）时直接跳过，
       // 避免同一张纹样被反复重绘 Canvas。
@@ -149,6 +166,7 @@ Component({
       }
 
       if (CACHE[key]) {
+        this._pendingKey = '';
         this._lastKey = key;
         if (this.data.imgSrc !== CACHE[key] || this.data.useFallbackCanvas) {
           this.setData({ imgSrc: CACHE[key], useFallbackCanvas: false });
@@ -156,27 +174,22 @@ Component({
         return;
       }
 
+      const draw = function (ctx) {
+        if (vector) drawVector(ctx, px, vector, p.palette[0].hex);
+        else renderPattern(ctx, px, { motif, craft, palette: p.palette, mode, variant, bg, scale, params, darkStage: dark, showFrame: frame });
+      };
+
       try {
         if (typeof wx !== 'undefined' && typeof wx.createOffscreenCanvas === 'function') {
           const offscreen = wx.createOffscreenCanvas({ type: '2d', width: px, height: px });
           const ctx = offscreen && offscreen.getContext('2d');
           if (ctx && typeof offscreen.toDataURL === 'function') {
-            renderPattern(ctx, px, {
-              motif: motif,
-              craft: craft,
-              palette: p.palette,
-              mode: mode,
-              variant: variant,
-              bg: bg,
-              scale: scale,
-              params: params,
-              darkStage: dark,
-              showFrame: frame,
-            });
+            draw(ctx);
             const dataUrl = offscreen.toDataURL('image/png');
             if (dataUrl && dataUrl.indexOf('data:image/') === 0) {
               setCache(key, dataUrl);
               this._lastKey = key;
+              this._pendingKey = '';
               this.setData({ imgSrc: dataUrl, useFallbackCanvas: false });
               return;
             }
@@ -187,12 +200,11 @@ Component({
       }
 
       this._pendingKey = key;
-      this.renderOnInlineCanvas(motif, craft, p.palette, mode, variant, bg, px, scale, key, params, dark);
+      this.renderOnInlineCanvas(px, key, draw);
     },
 
-    renderOnInlineCanvas: function (motif, craft, palette, mode, variant, bg, px, scale, key, params, dark) {
+    renderOnInlineCanvas: function (px, key, draw) {
       const that = this;
-      const frame = this.data.frame !== false;
       this.setData({ useFallbackCanvas: true }, function () {
         const query = wx.createSelectorQuery().in(that);
         query.select('#thumb-canvas').fields({ node: true, size: true }).exec(function (res) {
@@ -203,18 +215,7 @@ Component({
           canvas.width = px;
           canvas.height = px;
           const ctx = canvas.getContext('2d');
-          renderPattern(ctx, px, {
-            motif: motif,
-            craft: craft,
-            palette: palette,
-            mode: mode,
-            variant: variant,
-            bg: bg,
-            scale: scale,
-            params: params,
-            darkStage: dark,
-            showFrame: frame,
-          });
+          draw(ctx);
           // 画布已呈现正确内容，记录 key 以跳过后续重复渲染
           that._lastKey = key;
           if (typeof canvas.toDataURL === 'function') {

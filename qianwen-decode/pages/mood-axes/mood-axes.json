@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "情绪意向双轴",
+  "usingComponents": {
+    "pattern-thumb": "../../components/pattern-thumb/index"
+  }
+}

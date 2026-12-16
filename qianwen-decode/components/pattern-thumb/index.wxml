@@ -2,6 +2,7 @@
   class="thumb-box {{rounded ? 'thumb-rounded' : ''}} {{bg === 'transparent' ? 'thumb-checker' : ''}}"
   style="width:{{size}};height:{{size}};background:{{bg === 'transparent' || bg === 'none' || bg === 'auto' ? '' : bg}};"
 >
+  <text wx:if="{{missingSticker}}" aria-label="此贴纸在本机不可用">—</text>
   <image
     wx:if="{{imgSrc && !useFallbackCanvas}}"
     class="thumb-img"

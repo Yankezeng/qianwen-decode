@@ -1,0 +1,12 @@
+<view class="launch {{playing ? 'is-playing' : ''}} {{leaving ? 'is-leaving' : ''}}">
+  <view class="brand-stage">
+    <view class="brand">
+      <image class="launch-logo" src="/assets/brand/logo-indigo.png" mode="aspectFit" aria-label="黔纹解码标志" />
+      <text class="brand-name">黔纹解码</text>
+    </view>
+
+    <view class="sticker sticker-{{item}}" wx:for="{{motifs}}" wx:key="*this">
+      <image class="sticker-art" src="/assets/launch/{{item}}.png" mode="aspectFit" aria-hidden="true" />
+    </view>
+  </view>
+</view>

@@ -1,0 +1,112 @@
+<view class="capture-page">
+  <view class="capture-tabs">
+    <button class="capture-tab {{view === 'capture' ? 'capture-tab-active' : ''}}" data-view="capture" bindtap="onViewTap">拍照识纹</button>
+    <button class="capture-tab {{view === 'library' ? 'capture-tab-active' : ''}}" data-view="library" bindtap="onViewTap">我的贴纸 <text wx:if="{{stickers.length}}">{{stickers.length}}</text></button>
+  </view>
+
+  <view class="paper-card capture-card" wx:if="{{cameraOpen}}">
+    <camera
+      class="capture-camera"
+      device-position="{{cameraPosition}}"
+      flash="off"
+      bindinitdone="onCameraReady"
+      binderror="onCameraError"
+      bindstop="onCameraStop"
+    />
+    <text wx:if="{{!cameraReady}}" class="capture-description" aria-live="polite">正在打开摄像头…</text>
+    <text wx:if="{{error}}" class="capture-error" aria-live="polite">{{error}}</text>
+    <view class="capture-actions">
+      <button class="capture-action" bindtap="onCloseCamera">取消</button>
+      <button class="capture-action capture-primary" disabled="{{!cameraReady || takingPhoto}}" bindtap="onTakePhoto">{{takingPhoto ? '拍摄中…' : '拍摄'}}</button>
+    </view>
+  </view>
+
+  <block wx:elif="{{view === 'capture'}}">
+    <view class="paper-card capture-card">
+      <view class="capture-intro" wx:if="{{!photo}}">
+        <image class="capture-icon" src="/assets/icons/discover-pattern-capture.png" mode="aspectFit" aria-hidden="true" />
+        <view>
+          <text class="capture-title">照片变贴纸</text>
+          <text class="capture-description">近拍一个轮廓清楚、底色干净的纹样。照片在本机处理。</text>
+        </view>
+      </view>
+
+      <view class="capture-comparison" wx:if="{{photo}}">
+        <view class="capture-column">
+          <text class="capture-label">{{cropped ? '已框选区域' : '原图'}}</text>
+          <view class="capture-square"><image src="{{photo}}" mode="aspectFit" /></view>
+        </view>
+        <view class="capture-column">
+          <text class="capture-label">矢量预览</text>
+          <view class="capture-square capture-checker">
+            <image wx:if="{{preview && !busy}}" src="{{preview}}" mode="aspectFit" />
+            <text wx:else class="capture-preview-status">{{busy ? (recognition ? '提取中…' : '识纹中…') : '等待纹样轮廓'}}</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="capture-actions">
+        <button class="capture-action {{!photo ? 'capture-primary' : ''}}" disabled="{{busy}}" bindtap="onOpenCamera">{{photo ? '重拍' : '拍照'}}</button>
+        <button class="capture-action" disabled="{{busy}}" bindtap="onChoosePhoto">相册选图</button>
+        <button wx:if="{{photo && canCrop}}" class="capture-action" disabled="{{busy}}" bindtap="onCropPhoto">框选纹样</button>
+      </view>
+      <button wx:if="{{cropped}}" class="capture-link" disabled="{{busy}}" bindtap="onResetCrop">使用整张图</button>
+      <text wx:if="{{recognition === 'model' && preview && !busy}}" class="capture-description">已使用 YOLO11 定位纹样</text>
+      <text wx:if="{{recognition === 'no-match' || recognition === 'unavailable'}}" class="capture-description" aria-live="polite">{{recognition === 'no-match' ? '未定位到明确的纹样，已切换到手动提取。' : '当前设备暂无法运行智能识纹，已切换到手动提取。'}}</text>
+      <button wx:if="{{recognition === 'model'}}" class="capture-link" disabled="{{busy}}" bindtap="onManualExtraction">改用手动提取</button>
+      <text wx:if="{{error}}" class="capture-error" aria-live="polite">{{error}}</text>
+    </view>
+
+    <view class="paper-card capture-card" wx:if="{{photo}}">
+      <view class="capture-adjust-header">
+        <text class="capture-label">提取阈值</text>
+        <button wx:if="{{canInvert}}" class="capture-link" bindtap="onInvert" disabled="{{busy}}">{{light ? '提取深色' : '提取浅色'}}</button>
+      </view>
+      <slider class="capture-slider" min="1" max="254" value="{{threshold}}" disabled="{{busy}}" block-size="18" activeColor="#2F5AA8" bindchange="onThresholdChange" aria-label="提取阈值" />
+      <view class="capture-color-row" wx:if="{{preview}}">
+        <text class="capture-label capture-color-label">贴纸颜色</text>
+        <view class="capture-colors">
+          <button class="capture-color {{!useSourceColor ? 'capture-color-active' : ''}}" data-color="indigo" bindtap="onColorTap" disabled="{{busy}}"><view class="capture-swatch" style="background:#1B365D;"></view>靛蓝</button>
+          <button class="capture-color {{useSourceColor ? 'capture-color-active' : ''}}" data-color="source" bindtap="onColorTap" disabled="{{busy}}"><view class="capture-swatch" style="background:{{sourceColor}};"></view>纹样主色</button>
+        </view>
+      </view>
+    </view>
+
+    <view class="paper-card capture-card" wx:if="{{preview && !busy}}">
+      <text class="capture-label">贴纸名称</text>
+      <input class="capture-name" value="{{name}}" bindinput="onNameInput" maxlength="24" placeholder="给纹样取个名字" aria-label="贴纸名称" />
+      <view class="capture-actions">
+        <button class="capture-action" disabled="{{saved}}" bindtap="onSave">{{saved ? '已保存' : '保存贴纸'}}</button>
+        <button class="capture-action capture-primary" bindtap="onSaveAndUse">{{saved ? '去工坊贴到模型' : '保存并贴到模型'}}</button>
+      </view>
+    </view>
+  </block>
+
+  <block wx:else>
+    <text class="capture-description library-description">贴纸保存在本机，可在工坊重复使用。</text>
+    <view wx:if="{{libraryError}}" class="paper-card capture-card"><text class="capture-error">{{libraryError}}</text></view>
+    <view wx:elif="{{!stickers.length}}" class="paper-card capture-card library-empty">
+      <text class="capture-title">还没有贴纸</text>
+      <button class="capture-action capture-primary" data-view="capture" bindtap="onViewTap">去拍照识纹</button>
+    </view>
+    <view class="paper-card capture-card library-card" wx:for="{{stickers}}" wx:key="id">
+      <text class="capture-label library-name">{{item.name}}</text>
+      <view class="library-detail">
+        <view class="library-preview">
+          <view class="library-preview-square">
+            <view class="library-preview-content">
+              <pattern-thumb pattern="{{item}}" size="100%" renderPx="{{512}}" bg="transparent" />
+            </view>
+          </view>
+        </view>
+        <view class="library-actions">
+          <button class="library-button library-button-primary" hover-class="library-button-raised" hover-start-time="{{0}}" data-id="{{item.id}}" bindtap="onUseSticker">贴到模型</button>
+          <button class="library-button" hover-class="library-button-raised" hover-start-time="{{0}}" data-id="{{item.id}}" bindtap="onCopySvg">复制 SVG</button>
+          <button class="library-button library-button-delete" hover-class="library-button-raised" hover-start-time="{{0}}" data-id="{{item.id}}" bindtap="onDeleteSticker">删除</button>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <canvas type="2d" id="capture-canvas" class="capture-canvas"></canvas>
+</view>

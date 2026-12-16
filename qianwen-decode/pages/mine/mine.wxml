@@ -4,7 +4,7 @@
     <view class="hero">
       <view class="hero-inner-frame"></view>
       <view class="seal-avatar">
-        <text class="seal-char">黔</text>
+        <image class="profile-logo" src="/assets/brand/logo-ivory.png" mode="aspectFit" aria-label="黔纹解码" />
       </view>
       <view class="hero-info">
         <view class="hero-name-row">
@@ -31,6 +31,11 @@
       </view>
     </view>
   </view>
+
+  <button class="paper-card sticker-library-link" bindtap="onOpenStickerLibrary">
+    <view class="sticker-library-text"><text>我的贴纸</text><text>管理此设备上的照片纹样</text></view>
+    <image class="sticker-library-arrow" src="/assets/icons/chevron.png" mode="aspectFit" aria-hidden="true" />
+  </button>
 
   <view class="checking paper-card" wx:if="{{authState === 'checking'}}">
     <text class="checking-text">正在恢复云端档案…</text>

@@ -2,12 +2,13 @@ const engine = require('../../utils/pattern-engine.js');
 const { cloud } = require('../../utils/cloud');
 const { orders } = require('../../utils/stores.js');
 const { renderPattern } = require('../../utils/pattern-renderer.js');
+const { drawVector } = require('../../utils/pattern-vector');
+const { isStickerId, listStickers, readVector } = require('../../utils/vector-stickers');
 
-const PRODUCTS = [
-  { key: 'cup', label: '陶瓷杯', sub: '圆柱弧面釉印' },
-  { key: 'bag', label: '帆布袋', sub: '粗麻织物网印' },
-  { key: 'scarf', label: '丝巾', sub: '真丝斜垂印染' },
-];
+const { PRODUCTS } = require('../../utils/workshop-models');
+const { Workshop3D } = require('../../utils/workshop-3d');
+const { SHIRT_COLORS } = require('../../utils/workshop-tshirt');
+const { getPrintArea, defaultPlacement, constrainPlacement } = require('../../utils/workshop-print-layout');
 
 const STAGE_THEMES = [
   { key: 'studio', label: '宣纸台面', bg: '#EAE6DC', dark: false },
@@ -17,17 +18,34 @@ const STAGE_THEMES = [
 Page({
   data: {
     products: PRODUCTS,
-    product: 'cup',
-    productLabel: '陶瓷杯',
+    product: 'phone',
+    productLabel: '手机壳',
+    productMaterial: PRODUCTS[0].material,
+    productMenuOpen: false,
+    modelLoading: true,
+    modelError: '',
+    shirtColors: SHIRT_COLORS,
+    shirtColor: SHIRT_COLORS[0].hex,
+    shirtColorLabel: SHIRT_COLORS[0].label,
+    shirtColorDraft: SHIRT_COLORS[0].hex,
+    shirtColorError: '',
     printMode: 'single', // single | tile4
     printScale: 92, // 65 ~ 125 (%)
+    stickerEnabled: true,
+    stickerEditing: false,
+    printFace: 'back',
+    printFaces: getPrintArea('phone').faces,
+    stickerTitle: getPrintArea('phone').title,
+    stickerHint: getPrintArea('phone').hint,
+    stickerMessage: '',
     stageThemes: STAGE_THEMES,
     stageTheme: 'studio',
     previewPattern: null,
     patternPicker: [],
     pickerIndex: 0,
-    extracted: false,
     authState: 'checking',
+    loginPromptVisible: false,
+    checkingSaveSession: false,
     orderNo: '',
     orderList: [],
     orderError: '',
@@ -43,9 +61,14 @@ Page({
         motif: p.motif,
         palette: p.palette,
         semantics: p.semantics,
+        render_params: p.render_params,
       };
     });
-    this._imageCache = {};
+    this._unloaded = false;
+    this._sessionCheckId = 0;
+    this._saveAfterLogin = false;
+    this._stickerLayouts = {};
+    this._catalog = list;
     this.setData({ patternPicker: list, previewPattern: list[0] });
   },
 
@@ -63,197 +86,317 @@ Page({
     const app = getApp();
     const incomingId = app.globalData && app.globalData.activePatternId;
     const customPal = app.globalData && app.globalData.activeCustomPalette;
-    if (incomingId && this.data.patternPicker.length) {
-      const idx = this.data.patternPicker.findIndex(function (p) { return p.id === incomingId; });
-      if (idx >= 0) {
-        const base = this.data.patternPicker[idx];
-        const nextPattern = customPal && customPal.length
-          ? Object.assign({}, base, { palette: customPal })
-          : base;
-        this.setData({
-          pickerIndex: idx,
-          previewPattern: nextPattern,
-        }, function () {
-          this.renderMockup();
-        }.bind(this));
-      }
+    let list = this.data.patternPicker;
+    try { list = this._catalog.concat(listStickers()); } catch (error) {}
+    const incomingIndex = incomingId ? list.findIndex(p => p.id === incomingId) : -1;
+    const current = this.data.previewPattern;
+    const currentIndex = current ? list.findIndex(p => p.id === current.id) : -1;
+    const patch = { patternPicker: list, pickerIndex: Math.max(0, incomingIndex >= 0 ? incomingIndex : currentIndex) };
+    if (incomingIndex >= 0) {
+      const base = list[incomingIndex];
+      patch.previewPattern = customPal && customPal.length && !isStickerId(base.id)
+        ? Object.assign({}, base, { palette: customPal })
+        : base;
+      if (isStickerId(base.id)) patch.printMode = 'single';
+    } else if (currentIndex < 0) {
+      patch.previewPattern = list[0];
+    }
+    if (incomingId) {
       app.globalData.activePatternId = '';
       app.globalData.activeCustomPalette = null;
     }
-    this.restore();
+    this.setData(patch, () => {
+      if (patch.printMode && this.data.stickerEnabled) this.syncStickerControls();
+      this.renderMockup();
+    });
+    if (this._viewer && !this.data.modelError && !this.data.loginPromptVisible) this._viewer.resume();
+    if (!this.data.submitting) this.restore();
+  },
+
+  onHide: function () {
+    this._gesture = null;
+    if (this._viewer) this._viewer.pause();
+    this.setData({ productMenuOpen: false });
+  },
+
+  onUnload: function () {
+    this._unloaded = true;
+    this._sessionCheckId++;
+    this._saveAfterLogin = false;
+    if (this._viewer) this._viewer.dispose();
+    this._viewer = null;
+  },
+
+  onResize: function () {
+    if (!this._viewer) return;
+    const that = this;
+    wx.createSelectorQuery().in(this).select('#mockup-canvas').fields({ size: true }).exec(function (res) {
+      if (that._viewer && res && res[0]) {
+        that._viewer.resize(res[0].width, res[0].height, that._pixelRatio);
+      }
+    });
   },
 
   initCanvases: function () {
     const that = this;
+    this.setData({ modelLoading: true, modelError: '' });
     const query = wx.createSelectorQuery().in(this);
     query.select('#mockup-canvas').fields({ node: true, size: true });
     query.select('#pattern-src-canvas').fields({ node: true, size: true });
     query.exec(function (res) {
-      if (!res || !res[0] || !res[0].node || !res[1] || !res[1].node) return;
-      that._mockupCanvas = res[0].node;
-      that._srcCanvas = res[1].node;
-      that.renderMockup();
+      if (that._unloaded) return;
+      try {
+        if (!res || !res[0] || !res[0].node || !res[1] || !res[1].node) throw new Error('模型画布未就绪，请点击重试');
+        if (that._viewer) that._viewer.dispose();
+        that._mockupCanvas = res[0].node;
+        that._srcCanvas = res[1].node;
+        const info = wx.getWindowInfo ? wx.getWindowInfo() : { pixelRatio: 2 };
+        that._pixelRatio = info.pixelRatio || 2;
+        that._viewer = new Workshop3D(that._mockupCanvas);
+        that._viewer.resize(res[0].width, res[0].height, that._pixelRatio);
+        that._viewer.setProduct(that.data.product);
+        that._textureKey = '';
+        that.renderMockup();
+        if (that.data.stickerEditing) that._viewer.setStickerEditing(true, that.data.printFace);
+      } catch (err) {
+        that.setData({ modelLoading: false, modelError: err.message || '3D 模型加载失败，请重试' });
+      }
     });
   },
 
-  loadCanvasImage: function (canvas, src) {
-    const key = src;
-    if (this._imageCache[key]) {
-      return Promise.resolve(this._imageCache[key]);
+  renderMockup: function () {
+    if (!this._viewer || !this._srcCanvas || !this.data.previewPattern) return;
+    try {
+      const p = this.data.previewPattern;
+      const showFrame = false;
+      // Bounded full prints repeat the original motif in the renderer. Other
+      // objects retain their existing composed tile texture and wrapping.
+      const textureMode = this.data.stickerEnabled && this.data.printMode === 'tile4' ? 'single' : this.data.printMode;
+      const key = JSON.stringify([p.id, p.palette, p.motif, p.craft, p.render_params, textureMode, showFrame]);
+      if (key !== this._textureKey) {
+        const size = 512;
+        this._srcCanvas.width = size;
+        this._srcCanvas.height = size;
+        const ctx = this._srcCanvas.getContext('2d');
+        if (isStickerId(p.id)) {
+          const vector = readVector(p.id);
+          if (!vector) throw new Error('此贴纸在本机不可用，请切换纹样');
+          drawVector(ctx, size, vector, p.palette[0].hex);
+        } else {
+          renderPattern(ctx, size, {
+            motif: p.motif,
+            craft: p.craft,
+            palette: p.palette,
+            mode: textureMode,
+            variant: 'color',
+            bg: 'transparent',
+            scale: 1,
+            showFrame: showFrame,
+            params: p.render_params || null,
+          });
+        }
+        this._viewer.setTexture(this._srcCanvas);
+        this._textureKey = key;
+      }
+      this._viewer.setOptions({
+        scale: (this.data.printScale || 92) / 100,
+        tiled: this.data.printMode === 'tile4',
+        dark: this.data.stageTheme === 'indigo',
+        shirtColor: this.data.shirtColor,
+        placements: this.data.stickerEnabled ? this.getStickerPlacements() : null,
+        printGuide: this.data.stickerEnabled && this.data.stickerEditing,
+        printFace: this.data.printFace,
+      });
+      if (this.data.modelLoading || this.data.modelError) this.setData({ modelLoading: false, modelError: '' });
+    } catch (err) {
+      this.setData({ modelLoading: false, modelError: err.message || '纹样贴图失败，请重试' });
     }
-    const that = this;
-    return new Promise(function (resolve, reject) {
-      const img = canvas.createImage();
-      img.onload = function () {
-        that._imageCache[key] = img;
-        resolve(img);
-      };
-      img.onerror = function (err) {
-        reject(err);
-      };
-      img.src = src;
-    });
   },
 
-  async renderMockup() {
-    if (!this._mockupCanvas || !this._srcCanvas || !this.data.previewPattern) {
+  onCanvasError: function () {
+    this.setData({ modelLoading: false, modelError: '3D 画布暂不可用，请点击重试' });
+  },
+
+  onContextLost: function () {
+    if (this._viewer) { this._viewer.pause(); this._viewer.lost = true; }
+    this.setData({ modelLoading: false, modelError: '3D 显示已暂停，请点击重新加载' });
+  },
+
+  onContextRestored: function () { this.initCanvases(); },
+
+  onRetryModel: function () { this.initCanvases(); },
+
+  onToggleProductMenu: function () {
+    this.setData({ productMenuOpen: !this.data.productMenuOpen });
+  },
+
+  onResetView: function () {
+    this._gesture = null;
+    if (this._viewer) {
+      if (this.data.stickerEditing) this._viewer.setPrintFace(this.data.printFace);
+      else this._viewer.reset();
+    }
+  },
+
+  getStickerPlacements: function () {
+    if (!this._stickerLayouts) this._stickerLayouts = {};
+    const key = this.data.product + ':' + this.data.printMode;
+    if (!this._stickerLayouts[key]) {
+      const placements = {};
+      getPrintArea(this.data.product).faces.forEach(function (face) { placements[face.key] = defaultPlacement(this.data.product, this.data.printMode); }, this);
+      this._stickerLayouts[key] = placements;
+    }
+    return this._stickerLayouts[key];
+  },
+
+  syncStickerControls: function () {
+    const area = getPrintArea(this.data.product);
+    const patch = { stickerEnabled: !!area, stickerHint: area ? area.hint : '', stickerTitle: area ? area.title : '', printFaces: area ? area.faces : [], stickerMessage: '' };
+    if (area) {
+      patch.printFace = area.faces.some(function (face) { return face.key === this.data.printFace; }, this) ? this.data.printFace : area.faces[0].key;
+      patch.printScale = Math.round(this.getStickerPlacements()[patch.printFace].scale * 100);
+    }
+    else { patch.stickerEditing = false; patch.printScale = 92; }
+    this.setData(patch);
+  },
+
+  applyStickerPlacement: function (candidate) {
+    const placements = this.getStickerPlacements(), face = this.data.printFace;
+    const result = constrainPlacement(this.data.product, this.data.printMode, candidate, placements[face]);
+    placements[face] = result.placement;
+    const message = result.limited
+      ? result.reason === 'camera' ? '已到摄像头避让区，请向下移动或缩小贴纸'
+        : result.reason === 'cutout' ? '已到扇纸下沿，请避开镂空与扇骨，向上移动或缩小贴纸'
+          : '已到可印区域边界，请缩小贴纸或向内移动'
+      : '';
+    this.setData({ printScale: Math.round(result.placement.scale * 100), stickerMessage: message });
+    if (message && (!this._lastLimitNotice || Date.now() - this._lastLimitNotice > 1800)) {
+      this._lastLimitNotice = Date.now();
+      wx.showToast({ title: result.reason === 'camera' ? '请避开摄像头区域' : result.reason === 'cutout' ? '请避开镂空扇骨区域' : '贴纸超出可印区域', icon: 'none' });
+    }
+    this.renderMockup();
+  },
+
+  onToggleStickerEditing: function () {
+    if (!this.data.stickerEnabled || !this._viewer) return;
+    this._gesture = null;
+    const editing = !this.data.stickerEditing;
+    this.setData({ stickerEditing: editing, stickerMessage: '' });
+    this._viewer.setStickerEditing(editing, this.data.printFace);
+  },
+
+  onPrintFaceTap: function (e) {
+    const area = getPrintArea(this.data.product);
+    if (!area) return;
+    const face = e.currentTarget.dataset.face;
+    if (!area.faces.some(function (item) { return item.key === face; })) return;
+    this._gesture = null;
+    this.setData({ printFace: face });
+    this.syncStickerControls();
+    if (this._viewer) this._viewer.setPrintFace(face);
+    this.renderMockup();
+  },
+
+  onResetSticker: function () {
+    if (!this.data.stickerEnabled) return;
+    this.getStickerPlacements()[this.data.printFace] = defaultPlacement(this.data.product, this.data.printMode);
+    this.syncStickerControls();
+    this.renderMockup();
+  },
+
+  onShirtColorTap: function (e) {
+    this.applyShirtColor(e.currentTarget.dataset.hex);
+  },
+
+  onShirtColorInput: function (e) {
+    this.setData({ shirtColorDraft: e.detail.value, shirtColorError: '' });
+  },
+
+  onApplyShirtColor: function () {
+    this.applyShirtColor(this.data.shirtColorDraft);
+  },
+
+  applyShirtColor: function (value) {
+    let hex = String(value || '').trim();
+    if (hex.charAt(0) !== '#') hex = '#' + hex;
+    if (!/^#[\da-f]{6}$/i.test(hex)) {
+      this.setData({ shirtColorError: '请输入 6 位颜色值，例如 #6C7868' });
       return;
     }
-    const mockupCanvas = this._mockupCanvas;
-    const srcCanvas = this._srcCanvas;
-    const product = this.data.product;
-    const p = this.data.previewPattern;
-    const printMode = this.data.printMode;
-    const ps = (this.data.printScale || 92) / 100;
-    const isDarkTheme = this.data.stageTheme === 'indigo';
+    hex = hex.toUpperCase();
+    const preset = SHIRT_COLORS.find(function (c) { return c.hex === hex; });
+    this.setData({ shirtColor: hex, shirtColorDraft: hex, shirtColorLabel: preset ? preset.label : '自定义', shirtColorError: '' }, function () {
+      if (this._viewer) this._viewer.setOptions({ shirtColor: hex });
+    }.bind(this));
+  },
 
-    const S = 560;
-    const dpr = 2;
-    if (mockupCanvas.width !== S * dpr) {
-      mockupCanvas.width = S * dpr;
-      mockupCanvas.height = S * dpr;
+  onModelTouchStart: function (e) {
+    if (!this._viewer || this.data.modelError) return;
+    const touches = e.touches || [];
+    if (this.data.stickerEnabled && this.data.stickerEditing) {
+      const placement = this.getStickerPlacements()[this.data.printFace];
+      if (touches.length >= 2) this._gesture = { kind: 'sticker-pinch', distance: this.touchDistance(touches), placement: Object.assign({}, placement) };
+      else if (touches[0]) this._gesture = { kind: 'sticker-move', x: touches[0].clientX, y: touches[0].clientY };
+      return;
     }
-    const ctx = mockupCanvas.getContext('2d');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    // 1. 影棚台面渐变底
-    const bgGrad = ctx.createRadialGradient(S * 0.5, S * 0.42, S * 0.05, S * 0.5, S * 0.5, S * 0.68);
-    if (isDarkTheme) {
-      bgGrad.addColorStop(0, '#294B7D');
-      bgGrad.addColorStop(1, '#142947');
-    } else {
-      bgGrad.addColorStop(0, '#FAF8F2');
-      bgGrad.addColorStop(1, '#E6E1D5');
+    if (touches.length >= 2) {
+      this._gesture = { kind: 'pinch', distance: this.touchDistance(touches), zoom: this._viewer.zoom };
+    } else if (touches[0]) {
+      this._gesture = { kind: 'rotate', x: touches[0].clientX, y: touches[0].clientY };
     }
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, S, S);
+  },
 
-    // 2. 在源画布绘制透明底纹样
-    const srcSize = 480;
-    if (srcCanvas.width !== srcSize) {
-      srcCanvas.width = srcSize;
-      srcCanvas.height = srcSize;
-    }
-    const srcCtx = srcCanvas.getContext('2d');
-    renderPattern(srcCtx, srcSize, {
-      motif: p.motif,
-      craft: p.craft,
-      palette: p.palette,
-      mode: printMode,
-      variant: 'color',
-      bg: 'transparent',
-      scale: 1,
-      params: p.render_params || null,
-    });
+  touchDistance: function (touches) {
+    const dx = touches[0].clientX - touches[1].clientX;
+    const dy = touches[0].clientY - touches[1].clientY;
+    return Math.max(1, Math.sqrt(dx * dx + dy * dy));
+  },
 
-    // 3. 加载白坯底图与高光遮罩图
-    try {
-      const baseSrc = '/assets/workshop/' + product + '-base.png';
-      const overSrc = '/assets/workshop/' + product + '-overlay.png';
-      const imgs = await Promise.all([
-        this.loadCanvasImage(mockupCanvas, baseSrc),
-        this.loadCanvasImage(mockupCanvas, overSrc),
-      ]);
-      const baseImg = imgs[0];
-      const overImg = imgs[1];
-
-      // 绘制白坯底图
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.globalAlpha = 1;
-      ctx.drawImage(baseImg, 0, 0, S, S);
-
-      // 4. 逐列曲面/织物变形贴图（multiply 正片叠底）
-      ctx.save();
-      ctx.globalCompositeOperation = 'multiply';
-
-      if (product === 'cup') {
-        const cx = 0.455 * S;
-        const rxMid = 0.220 * S;
-        const strips = 56;
-        const sw = srcSize / strips;
-        const dh = 0.36 * S * ps;
-        const baseY = 0.515 * S - dh * 0.5;
-        const span = Math.PI * 0.72 * Math.min(1.12, ps);
-        for (let i = 0; i < strips; i++) {
-          const u0 = i / strips;
-          const u1 = (i + 1) / strips;
-          const uc = (u0 + u1) * 0.5;
-          const t0 = (u0 - 0.5) * span;
-          const t1 = (u1 - 0.5) * span;
-          const tc = (uc - 0.5) * span;
-          const x0 = cx + Math.sin(t0) * rxMid;
-          const x1 = cx + Math.sin(t1) * rxMid;
-          const dw = Math.max(0.8, x1 - x0);
-          const arcDrop = 0.028 * S * Math.cos(tc * 1.1);
-          ctx.globalAlpha = 0.88 * Math.pow(Math.max(0.25, Math.cos(tc)), 0.4);
-          ctx.drawImage(srcCanvas, u0 * srcSize, 0, sw, srcSize, x0, baseY + arcDrop, dw + 0.6, dh);
-        }
-      } else if (product === 'bag') {
-        const cx = 0.50 * S;
-        const cy = 0.615 * S;
-        const boxW = 0.36 * S * ps;
-        const boxH = 0.36 * S * ps;
-        const strips = 36;
-        const sw = srcSize / strips;
-        const dw = boxW / strips;
-        ctx.globalAlpha = 0.88;
-        for (let i = 0; i < strips; i++) {
-          const u = i / strips;
-          const dx = cx - boxW * 0.5 + i * dw;
-          const foldShift = Math.sin((u - 0.5) * Math.PI * 2.5) * (S * 0.005);
-          ctx.drawImage(srcCanvas, u * srcSize, 0, sw, srcSize, dx, cy - boxH * 0.5 + foldShift, dw + 0.6, boxH);
-        }
-      } else {
-        // 丝巾：斜垂角度 + 柔软褶皱波纹
-        const w = 0.48 * S * ps;
-        const strips = 40;
-        const sw = srcSize / strips;
-        const dw = w / strips;
-        ctx.translate(0.50 * S, 0.50 * S);
-        ctx.rotate(-0.095);
-        ctx.globalAlpha = 0.90;
-        for (let i = 0; i < strips; i++) {
-          const u = i / strips;
-          const dx = -w * 0.5 + i * dw;
-          const silkWave = Math.sin(u * Math.PI * 3.2) * (S * 0.008);
-          ctx.drawImage(srcCanvas, u * srcSize, 0, sw, srcSize, dx, -w * 0.5 + silkWave, dw + 0.6, w);
-        }
+  onModelTouchMove: function (e) {
+    const touches = e.touches || [];
+    const gesture = this._gesture;
+    if (!gesture || !this._viewer) return;
+    if (this.data.stickerEnabled && this.data.stickerEditing) {
+      if (touches.length >= 2) {
+        if (gesture.kind !== 'sticker-pinch') { this.onModelTouchStart(e); return; }
+        this.applyStickerPlacement(Object.assign({}, gesture.placement, { scale: gesture.placement.scale * this.touchDistance(touches) / gesture.distance }));
+      } else if (touches[0]) {
+        if (gesture.kind !== 'sticker-move') { this.onModelTouchStart(e); return; }
+        const delta = this._viewer.stickerDelta(touches[0].clientX - gesture.x, touches[0].clientY - gesture.y);
+        const current = this.getStickerPlacements()[this.data.printFace];
+        this.applyStickerPlacement({ x: current.x + delta[0], y: current.y + delta[1], scale: current.scale });
+        gesture.x = touches[0].clientX;
+        gesture.y = touches[0].clientY;
       }
-      ctx.restore();
-
-      // 5. 叠加陶瓷高光/织物折痕遮罩
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.globalAlpha = 1;
-      ctx.drawImage(overImg, 0, 0, S, S);
-    } catch (err) {
-      // 忽略单次图片加载异常
+      return;
     }
+    if (touches.length >= 2) {
+      if (gesture.kind !== 'pinch') { this.onModelTouchStart(e); return; }
+      this._viewer.setZoom(gesture.zoom * this.touchDistance(touches) / gesture.distance);
+    } else if (touches[0]) {
+      if (gesture.kind !== 'rotate') { this.onModelTouchStart(e); return; }
+      this._viewer.rotate(touches[0].clientX - gesture.x, touches[0].clientY - gesture.y);
+      gesture.x = touches[0].clientX;
+      gesture.y = touches[0].clientY;
+    }
+  },
+
+  onModelTouchEnd: function (e) {
+    this._gesture = null;
+    if (e.touches && e.touches.length) this.onModelTouchStart(e);
   },
 
   onExportMockup: function () {
-    if (!this._mockupCanvas) return;
-    // 样机画布 backing store 为 560×560 逻辑尺寸 × dpr(2) = 1120×1120，
-    // 导出区域必须取 canvas.width / canvas.height，传 560 会只截到左上角。
+    if (!this._viewer || this.data.modelLoading || this.data.modelError) {
+      wx.showToast({ title: '请等待模型加载完成', icon: 'none' });
+      return;
+    }
+    // Editing guides are UI only; exported images contain just the product.
+    this._viewer.setOptions({ printGuide: false });
+    const restoreGuide = function () {
+      if (this._viewer) this._viewer.setOptions({ printGuide: this.data.stickerEnabled && this.data.stickerEditing });
+    }.bind(this);
+    // Export the complete backing store, including the current 3D orientation.
     const canvas = this._mockupCanvas;
     const outW = canvas.width || 1120;
     const outH = canvas.height || 1120;
@@ -268,10 +411,12 @@ Page({
       destHeight: outH,
       fileType: 'png',
       success: function (res) {
+        restoreGuide();
         wx.hideLoading();
         wx.previewImage({ urls: [res.tempFilePath] });
       },
       fail: function () {
+        restoreGuide();
         wx.hideLoading();
         wx.showToast({ title: '导出失败', icon: 'none' });
       },
@@ -279,24 +424,42 @@ Page({
   },
 
   async restore() {
+    const checkId = ++this._sessionCheckId;
     this.setData({ authState: 'checking' });
-    const result = await getApp().ensureSession();
+    let result;
+    try { result = await getApp().ensureSession(); }
+    catch (error) { result = { error: error }; }
+    if (this._unloaded || checkId !== this._sessionCheckId) return;
     if (result.error || !result.data) {
       getApp().resetSession();
       this.setData({ authState: 'signed-out', orderList: [] });
       return;
     }
     this.setData({ authState: 'signed-in' });
-    this.loadOrders();
+    await this.loadOrders();
   },
 
   async onSignedIn() {
     getApp().resetSession();
     await this.restore();
+    if (this._unloaded || this.data.authState !== 'signed-in') return;
+    const continueSaving = this._saveAfterLogin;
+    this.onCloseLoginPrompt();
+    if (continueSaving) await this.onSubmitOrder();
   },
+
+  onCloseLoginPrompt: function () {
+    this._saveAfterLogin = false;
+    this.setData({ loginPromptVisible: false });
+    if (this._resumeAfterLogin && this._viewer && !this.data.modelError) this._viewer.resume();
+    this._resumeAfterLogin = false;
+  },
+
+  onStopPropagation: function () {},
 
   async loadOrders() {
     const res = await orders.list();
+    if (this._unloaded || this.data.authState !== 'signed-in') return;
     if (res.error) {
       this.setData({ orderError: res.error.message || '读取打样单失败', orderList: [] });
       return;
@@ -316,14 +479,24 @@ Page({
 
   onProductTap: function (e) {
     const key = e.currentTarget.dataset.key;
-    const item = PRODUCTS.filter(function (p) { return p.key === key; })[0];
-    this.setData({ product: key, productLabel: item ? item.label : '陶瓷杯' }, function () {
-      this.renderMockup();
+    const item = PRODUCTS.find(function (p) { return p.key === key; });
+    if (!item) return;
+    this._gesture = null;
+    const area = getPrintArea(key);
+    this.setData({ product: key, productLabel: item.label, productMaterial: item.material, productMenuOpen: false, stickerEditing: false, printFace: area ? area.faces[0].key : 'front' }, function () {
+      try {
+        this.syncStickerControls();
+        if (this._viewer) this._viewer.setProduct(key);
+        this.renderMockup();
+      } catch (err) {
+        this.setData({ modelError: err.message || '模型切换失败，请重试' });
+      }
     }.bind(this));
   },
 
   onPrintModeTap: function (e) {
     this.setData({ printMode: e.currentTarget.dataset.mode }, function () {
+      if (this.data.stickerEnabled) this.syncStickerControls();
       this.renderMockup();
     }.bind(this));
   },
@@ -335,11 +508,16 @@ Page({
   },
 
   onScaleChanging: function (e) {
+    if (this.data.stickerEnabled) {
+      this.applyStickerPlacement(Object.assign({}, this.getStickerPlacements()[this.data.printFace], { scale: Number(e.detail.value) / 100 }));
+      return;
+    }
     this.setData({ printScale: e.detail.value });
     this.renderMockup();
   },
 
   onScaleChange: function (e) {
+    if (this.data.stickerEnabled) { this.onScaleChanging(e); return; }
     this.setData({ printScale: e.detail.value }, function () {
       this.renderMockup();
     }.bind(this));
@@ -347,51 +525,65 @@ Page({
 
   onPickerChange: function (e) {
     const idx = Number(e.detail.value);
-    this.setData({ pickerIndex: idx, previewPattern: this.data.patternPicker[idx] }, function () {
+    const pattern = this.data.patternPicker[idx];
+    if (!pattern) return;
+    const sticker = isStickerId(pattern.id);
+    this.setData({ pickerIndex: idx, previewPattern: pattern, printMode: sticker ? 'single' : this.data.printMode }, function () {
+      if (sticker && this.data.stickerEnabled) this.syncStickerControls();
       this.renderMockup();
     }.bind(this));
   },
 
   onTakePhoto: function () {
-    const that = this;
-    wx.chooseMedia({
-      count: 1,
-      mediaType: ['image'],
-      sourceType: ['camera', 'album'],
-      success: function (res) {
-        const file = res.tempFiles && res.tempFiles[0];
-        if (!file) return;
-        wx.showToast({ title: '已选图，提取能力待接入', icon: 'none' });
-        that.setData({ extracted: true });
-      },
-      fail: function () {},
-    });
+    wx.navigateTo({ url: '/pages/pattern-capture/pattern-capture' });
   },
 
   async onSubmitOrder() {
     if (this.data.submitting) return;
-    if (this.data.authState !== 'signed-in') {
-      wx.showToast({ title: '请先登录', icon: 'none' });
-      return;
+    const checkId = ++this._sessionCheckId;
+    this.setData({ submitting: true, checkingSaveSession: true });
+    try {
+      // Refresh the cached session at the moment of saving, so a restored or
+      // expired login is handled before the existing order API is called.
+      const app = getApp();
+      app.resetSession();
+      const session = await app.ensureSession();
+      if (this._unloaded || checkId !== this._sessionCheckId) return;
+      if (session.error) {
+        wx.showToast({ title: session.error.message || '登录状态检查失败，请重试', icon: 'none' });
+        return;
+      }
+      if (!session.data) {
+        app.resetSession();
+        this._saveAfterLogin = true;
+        this._resumeAfterLogin = !!(this._viewer && !this._viewer.paused);
+        if (this._viewer) this._viewer.pause();
+        this.setData({ authState: 'signed-out', orderList: [], orderError: '', loginPromptVisible: true });
+        return;
+      }
+      this.setData({ authState: 'signed-in', checkingSaveSession: false });
+      const p = this.data.previewPattern || {};
+      const no = 'QW' + Date.now().toString().slice(-8);
+      const res = await orders.create({
+        orderNo: no,
+        product: this.data.productLabel,
+        patternId: p.id || '',
+        patternName: p.name || '',
+        palette: p.palette || [],
+      });
+      if (this._unloaded) return;
+      if (res.error) {
+        wx.showToast({ title: res.error.message || '保存失败', icon: 'none' });
+        return;
+      }
+      this.setData({ orderNo: no });
+      wx.showToast({ title: '打样单已保存', icon: 'none' });
+      await this.loadOrders();
+    } catch (error) {
+      if (!this._unloaded) wx.showToast({ title: error.message || '保存失败，请重试', icon: 'none' });
+    } finally {
+      if (!this._unloaded) this.setData({ submitting: false, checkingSaveSession: false });
     }
-    const p = this.data.previewPattern || {};
-    const no = 'QW' + Date.now().toString().slice(-8);
-    this.setData({ submitting: true });
-    const res = await orders.create({
-      orderNo: no,
-      product: this.data.productLabel,
-      patternId: p.id || '',
-      patternName: p.name || '',
-      palette: p.palette || [],
-    });
-    this.setData({ submitting: false });
-    if (res.error) {
-      wx.showToast({ title: res.error.message || '保存失败', icon: 'none' });
-      return;
-    }
-    this.setData({ orderNo: no });
-    wx.showToast({ title: '打样单已保存', icon: 'none' });
-    this.loadOrders();
   },
 
   onRemoveOrder(e) {
@@ -416,6 +608,8 @@ Page({
   async onSignOut() {
     await cloud.auth.signOut();
     getApp().resetSession();
-    this.setData({ authState: 'signed-out', orderList: [], orderNo: '' });
+    this._sessionCheckId++;
+    this._saveAfterLogin = false;
+    this.setData({ authState: 'signed-out', orderList: [], orderNo: '', loginPromptVisible: false });
   },
 });

@@ -12,6 +12,8 @@ App({
             line: '#E5E2DA',
         },
         activePatternId: '',
+        // 只在本次冷启动播放开场；切换页面或从后台返回不重播。
+        hasSeenLaunch: false,
     },
 
     onLaunch: function () {

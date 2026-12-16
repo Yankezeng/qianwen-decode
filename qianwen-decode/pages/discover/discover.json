@@ -1,8 +1,13 @@
 {
   "navigationBarTitleText": "黔纹 · 发现",
   "navigationStyle": "custom",
+  "backgroundColorTop": "#16233B",
   "enablePullDownRefresh": true,
   "usingComponents": {
-    "pattern-thumb": "../../components/pattern-thumb/index"
+    "pattern-thumb": "../../components/pattern-thumb/index",
+    "discover-video": "/packages/discover-media/player/index"
+  },
+  "componentPlaceholder": {
+    "discover-video": "view"
   }
 }

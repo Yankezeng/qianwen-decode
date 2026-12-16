@@ -1,0 +1,14 @@
+<video
+  wx:if="{{videoSrc}}"
+  class="loop-video"
+  src="{{videoSrc}}"
+  autoplay="{{true}}"
+  loop="{{true}}"
+  muted="{{true}}"
+  object-fit="contain"
+  show-center-play-btn="{{false}}"
+  enable-progress-gesture="{{false}}"
+  binderror="onVideoError"
+  aria-label="贵州非遗工艺影像"
+/>
+<text wx:elif="{{videoFailed}}" class="loop-error">视频暂时无法播放</text>

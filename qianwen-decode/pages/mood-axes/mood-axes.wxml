@@ -1,0 +1,90 @@
+<view class="mood-page">
+  <view class="paper-card axis-card">
+    <view class="axis-header">
+      <text class="axis-title">拖动游标，匹配纹样</text>
+      <button class="axis-reset" bindtap="onReset">重置坐标</button>
+    </view>
+
+    <view
+      id="axis-panel"
+      class="axis-board"
+      bindtouchstart="onAxisTouchStart"
+      catchtouchmove="onAxisTouchMove"
+      bindtouchend="onAxisTouchEnd"
+      bindtouchcancel="onAxisTouchEnd"
+    >
+      <view class="axis-cross-v"></view>
+      <view class="axis-cross-h"></view>
+
+      <view
+        wx:if="{{radarLine}}"
+        class="radar-line"
+        style="left:{{radarLine.left}}px;top:{{radarLine.top}}px;width:{{radarLine.width}}px;transform:rotate({{radarLine.deg}}deg);"
+      ></view>
+
+      <view
+        class="scatter-dot {{item.isTop ? 'scatter-top' : (item.isNear ? 'scatter-near' : '')}}"
+        wx:for="{{scatterDots}}"
+        wx:key="id"
+        style="left:{{item.axisX * 100}}%;top:{{(1 - item.axisY) * 100}}%;"
+        data-x="{{item.axisX}}"
+        data-y="{{item.axisY}}"
+        catchtap="onScatterTap"
+      >
+        <view class="scatter-core"></view>
+        <text class="scatter-name" wx:if="{{item.isTop}}">{{item.name}} · {{item.score}}%</text>
+      </view>
+
+      <view class="axis-dot" style="left:{{axisX * 100}}%;top:{{(1 - axisY) * 100}}%;">
+        <view class="axis-dot-ring"></view>
+        <view class="axis-dot-core"></view>
+      </view>
+
+      <text class="axis-label axis-label-tl">张扬 · 精简</text>
+      <text class="axis-label axis-label-tr">张扬 · 华丽</text>
+      <text class="axis-label axis-label-bl">沉静 · 精简</text>
+      <text class="axis-label axis-label-br">沉静 · 华丽</text>
+    </view>
+
+    <view class="axis-foot" aria-label="当前坐标和意向">
+      <view class="axis-current">
+        <text>当前意象 </text>
+        <text class="axis-coordinate">({{axisXText}}, {{axisYText}})</text>
+        <text> · {{axisLabelY}} × {{axisLabelX}}</text>
+      </view>
+      <text class="axis-hint">拖动游标找灵感</text>
+    </view>
+  </view>
+
+  <view class="match-heading">
+    <text class="match-title">匹配纹样</text>
+    <text class="match-count">{{results.length}} 枚</text>
+  </view>
+
+  <view class="matches" wx:if="{{results.length}}">
+    <view
+      class="paper-card match"
+      wx:for="{{results}}"
+      wx:key="id"
+      data-id="{{item.id}}"
+      bindtap="onOpenDetail"
+      hover-class="match-pressed"
+      role="button"
+      aria-label="{{item.name}}，契合度 {{item.score}}%，进入工作台"
+    >
+      <view class="match-thumb" aria-hidden="true">
+        <pattern-thumb pattern="{{item}}" size="112rpx" renderPx="{{168}}" />
+      </view>
+      <view class="match-copy">
+        <text class="match-name">{{item.name}}</text>
+        <text class="match-meta">{{item.craft}} / {{item.region}}</text>
+      </view>
+      <text class="match-score">{{item.score}}%</text>
+      <image class="match-arrow" src="/assets/icons/chevron.png" mode="aspectFit" aria-hidden="true" />
+    </view>
+  </view>
+  <view class="paper-card match-empty" wx:else>
+    <text>暂无匹配纹样</text>
+    <text>可返回发现页调整关键词或筛选条件</text>
+  </view>
+</view>

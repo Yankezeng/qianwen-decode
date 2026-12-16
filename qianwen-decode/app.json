@@ -1,9 +1,50 @@
 {
   "pages": [
+    "pages/launch/launch",
     "pages/discover/discover",
+    "pages/mood-axes/mood-axes",
+    "pages/pattern-capture/pattern-capture",
     "pages/workbench/workbench",
     "pages/workshop/workshop",
     "pages/mine/mine"
+  ],
+  "subPackages": [
+    {
+      "root": "packages/discover-media",
+      "pages": []
+    },
+    {
+      "root": "packages/pattern-model-01",
+      "pages": []
+    },
+    {
+      "root": "packages/pattern-model-02",
+      "pages": []
+    },
+    {
+      "root": "packages/pattern-model-03",
+      "pages": []
+    },
+    {
+      "root": "packages/pattern-model-04",
+      "pages": []
+    },
+    {
+      "root": "packages/pattern-model-05",
+      "pages": []
+    },
+    {
+      "root": "packages/pattern-model-06",
+      "pages": []
+    },
+    {
+      "root": "packages/pattern-model-07",
+      "pages": []
+    },
+    {
+      "root": "packages/pattern-model-08",
+      "pages": []
+    }
   ],
   "window": {
     "navigationBarTitleText": "黔纹解码",

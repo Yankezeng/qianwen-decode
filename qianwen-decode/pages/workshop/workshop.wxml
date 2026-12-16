@@ -1,74 +1,104 @@
 <view class="page">
-  <!-- 2.5D 曲面合成打样舞台（直接承接浅宣纸顶栏） -->
-  <view class="paper-card stage-panel">
-    <view class="panel-head">
-      <view class="stage-title-row">
-        <text class="section-title">{{productLabel}}打样</text>
-        <view class="theme-dots">
-          <view
-            class="theme-dot {{stageTheme === item.key ? 'theme-dot-active' : ''}}"
-            wx:for="{{stageThemes}}"
-            wx:key="key"
-            style="background:{{item.bg}};"
-            data-theme="{{item.key}}"
-            bindtap="onStageThemeTap"
-          ></view>
+  <view class="stage-panel">
+    <view class="studio-header">
+      <view class="studio-heading">
+        <text class="studio-eyebrow">黔纹 · 造物实验室</text>
+        <text class="studio-title">把纹样，穿进生活。</text>
+      </view>
+      <view class="studio-badge"><view class="status-dot"></view><text>3D 打样</text></view>
+    </view>
+
+    <!-- The dropdown takes up real layout space, so it never covers the canvas. -->
+    <view class="product-selector">
+      <button class="product-trigger {{productMenuOpen ? 'product-trigger-open' : ''}}" bindtap="onToggleProductMenu" hover-class="control-pressed" aria-label="选择打样物件">
+        <view class="product-trigger-copy">
+          <text class="trigger-caption">当前物件</text>
+          <text class="trigger-value">{{productLabel}}</text>
+        </view>
+        <view class="trigger-action"><text>{{productMenuOpen ? '收起' : '更换物件'}}</text><text class="dropdown-chevron {{productMenuOpen ? 'chevron-up' : ''}}"></text></view>
+      </button>
+      <view class="product-dropdown" wx:if="{{productMenuOpen}}">
+        <view class="dropdown-heading"><text>选择一件，让灵感落地</text><text class="dropdown-count">{{products.length}} 类物件</text></view>
+        <view class="product-options">
+          <button
+            class="product-option {{product === item.key ? 'product-option-active' : ''}}"
+            wx:for="{{products}}" wx:key="key" data-key="{{item.key}}" bindtap="onProductTap" hover-class="control-pressed"
+          >
+            <view class="option-copy"><text class="option-name">{{item.label}}</text><text class="option-description">{{item.sub}}</text></view>
+            <text class="option-check">{{product === item.key ? '✓' : ''}}</text>
+          </button>
         </view>
       </view>
-      <view class="print-mode-seg">
-        <text
-          class="print-seg-item {{printMode === 'single' ? 'print-seg-active' : ''}}"
-          data-mode="single"
-          bindtap="onPrintModeTap"
-        >居中</text>
-        <text
-          class="print-seg-item {{printMode === 'tile4' ? 'print-seg-active' : ''}}"
-          data-mode="tile4"
-          bindtap="onPrintModeTap"
-        >满印</text>
+    </view>
+
+    <view class="stage-topline">
+      <text class="material-label">{{productMaterial}}</text>
+      <view class="theme-control">
+        <text class="theme-label">背景</text>
+        <view class="theme-dots">
+          <button size="mini" class="theme-dot {{stageTheme === item.key ? 'theme-dot-active' : ''}}" wx:for="{{stageThemes}}" wx:key="key" data-theme="{{item.key}}" bindtap="onStageThemeTap" aria-label="{{item.label}}" aria-pressed="{{stageTheme === item.key}}"><view class="theme-swatch" style="background:{{item.bg}};"></view></button>
+        </view>
       </view>
     </view>
 
-    <!-- Canvas 2D 曲面/折痕合成画布 -->
+    <!-- Edge-to-edge WebGL canvas. Controls live outside the model viewport. -->
     <view class="preview-stage">
-      <canvas type="2d" id="mockup-canvas" class="mockup-canvas"></canvas>
-      <view class="stage-export-pill" bindtap="onExportMockup">导出高清图</view>
+      <canvas type="webgl" id="mockup-canvas" class="mockup-canvas"
+        bindtouchstart="onModelTouchStart" catchtouchmove="onModelTouchMove"
+        bindtouchend="onModelTouchEnd" bindtouchcancel="onModelTouchEnd"
+        binderror="onCanvasError" bindwebglcontextlost="onContextLost" bindwebglcontextrestored="onContextRestored"
+      ></canvas>
+      <view class="model-status" wx:if="{{modelLoading || modelError}}">
+        <text class="model-status-title">{{modelError ? '模型暂未显示' : '正在准备立体模型…'}}</text>
+        <text class="model-status-detail" wx:if="{{modelError}}">{{modelError}}</text>
+        <button class="retry-button" wx:if="{{modelError}}" bindtap="onRetryModel">重新加载</button>
+      </view>
     </view>
 
-    <!-- 纹样缩放调节条 -->
-    <view class="scale-control">
-      <text class="scale-label">贴图比例</text>
-      <slider
-        class="scale-slider"
-        min="65"
-        max="125"
-        value="{{printScale}}"
-        activeColor="#1B365D"
-        backgroundColor="#E5E2DA"
-        block-size="16"
-        block-color="#C83E37"
-        bindchanging="onScaleChanging"
-        bindchange="onScaleChange"
-      />
-      <text class="scale-val">{{printScale}}%</text>
+    <view class="stage-toolbar">
+      <view class="gesture-guide"><text class="gesture-symbol">↔</text><view class="gesture-copy"><text>{{stickerEditing ? '拖动移动贴纸' : '拖动旋转'}}</text><text class="gesture-secondary">{{stickerEditing ? '双指调整贴纸大小' : product === 'tshirt' ? '轻摆回稳 · 双指缩放' : product === 'scarf' ? '轻柔飘动 · 双指缩放' : '双指缩放 · 查看细节'}}</text></view></view>
+      <view class="stage-actions">
+        <button size="mini" class="stage-action" bindtap="onResetView" hover-class="control-pressed">复位</button>
+        <button size="mini" class="stage-action stage-action-primary" bindtap="onExportMockup" disabled="{{modelLoading || !!modelError}}" hover-class="control-pressed">导出图片</button>
+      </view>
     </view>
 
-    <!-- 品类选择器 -->
-    <view class="product-list">
-      <view
-        class="product-item {{product === item.key ? 'product-active' : ''}}"
-        wx:for="{{products}}"
-        wx:key="key"
-        data-key="{{item.key}}"
-        bindtap="onProductTap"
-      >
-        <image
-          class="product-icon"
-          src="/assets/workshop/icon-{{item.key}}{{product === item.key ? '-active' : ''}}.png"
-          mode="aspectFit"
-        />
-        <text class="product-label">{{item.label}}</text>
-        <text class="product-sub">{{item.sub}}</text>
+    <view class="print-settings">
+      <view class="shirt-color-panel" wx:if="{{product === 'tshirt'}}">
+        <view class="shirt-color-heading"><text class="settings-title">衣服底色</text><text class="shirt-color-value">{{shirtColorLabel}} · {{shirtColor}}</text></view>
+        <view class="shirt-swatches">
+          <button wx:for="{{shirtColors}}" wx:key="hex" class="shirt-swatch {{shirtColor === item.hex ? 'shirt-swatch-selected' : ''}}" data-hex="{{item.hex}}" bindtap="onShirtColorTap" aria-label="{{item.label}}">
+            <view class="shirt-swatch-dot" style="background:{{item.hex}};"><text wx:if="{{shirtColor === item.hex}}" class="shirt-swatch-check">✓</text></view><text>{{item.label}}</text>
+          </button>
+        </view>
+        <view class="shirt-custom-color"><text class="custom-color-label">自定义色值</text><input class="shirt-color-input" value="{{shirtColorDraft}}" maxlength="7" placeholder="#RRGGBB" bindinput="onShirtColorInput" bindconfirm="onApplyShirtColor" confirm-type="done" /><button size="mini" class="shirt-color-apply" bindtap="onApplyShirtColor">应用</button></view>
+        <text class="shirt-color-error" wx:if="{{shirtColorError}}">{{shirtColorError}}</text>
+      </view>
+      <view class="print-settings-head"><text class="settings-title">印花方式</text>
+        <view class="print-mode-seg">
+          <button size="mini" class="print-seg-item {{printMode === 'single' ? 'print-seg-active' : ''}}" data-mode="single" bindtap="onPrintModeTap">{{stickerEnabled ? '贴纸' : '居中'}}</button>
+          <button size="mini" class="print-seg-item {{printMode === 'tile4' ? 'print-seg-active' : ''}}" data-mode="tile4" bindtap="onPrintModeTap">满印</button>
+        </view>
+      </view>
+      <view class="sticker-controls" wx:if="{{stickerEnabled}}">
+        <view class="sticker-controls-head">
+          <text class="settings-title">{{stickerTitle}}</text>
+          <view class="print-mode-seg" wx:if="{{printFaces.length > 1}}">
+            <button size="mini" wx:for="{{printFaces}}" wx:key="key" class="print-seg-item {{printFace === item.key ? 'print-seg-active' : ''}}" data-face="{{item.key}}" bindtap="onPrintFaceTap">{{item.label}}</button>
+          </view>
+        </view>
+        <text class="sticker-area-hint">{{stickerHint}}</text>
+        <view class="sticker-actions">
+          <button size="mini" class="sticker-edit-button {{stickerEditing ? 'sticker-edit-active' : ''}}" bindtap="onToggleStickerEditing" disabled="{{modelLoading || !!modelError}}">{{stickerEditing ? '完成调整' : '移动贴纸'}}</button>
+          <button size="mini" class="sticker-reset-button" bindtap="onResetSticker">重置贴纸</button>
+        </view>
+        <view class="sticker-edit-hint" wx:if="{{stickerEditing}}"><text>单指移动贴纸，双指调整大小。</text><text>蓝色虚线表示可印范围，导出时隐藏。</text></view>
+        <text class="sticker-limit-message" wx:if="{{stickerMessage}}">{{stickerMessage}}</text>
+      </view>
+      <view class="scale-control">
+        <text class="scale-label">{{stickerEnabled ? '贴纸大小' : '贴图比例'}}</text>
+        <slider class="scale-slider" min="{{stickerEnabled ? 30 : 65}}" max="{{stickerEnabled ? 160 : 125}}" value="{{printScale}}" activeColor="#2F5AA8" backgroundColor="#E5E9EF" block-size="18" block-color="#2F5AA8" bindchanging="onScaleChanging" bindchange="onScaleChange" />
+        <text class="scale-val">{{printScale}}%</text>
       </view>
     </view>
   </view>
@@ -77,12 +107,12 @@
   <view class="paper-card panel">
     <view class="panel-head">
       <text class="section-title">纹样来源</text>
-      <text class="panel-hint">12 枚图谱可选</text>
+      <text class="panel-hint">{{patternPicker.length}} 枚纹样可选</text>
     </view>
     <picker mode="selector" range="{{patternPicker}}" range-key="name" value="{{pickerIndex}}" bindchange="onPickerChange">
       <view class="picker-btn">
         <view class="picker-left">
-          <pattern-thumb pattern="{{previewPattern}}" size="64rpx" bg="auto" />
+          <pattern-thumb pattern="{{previewPattern}}" size="64rpx" bg="{{previewPattern.craft === '我的贴纸' ? 'transparent' : 'auto'}}" />
           <view class="picker-meta">
             <text class="picker-name">{{previewPattern.name}}</text>
             <text class="picker-craft">{{previewPattern.craft}}</text>
@@ -94,30 +124,19 @@
     <view class="photo-btn" bindtap="onTakePhoto">
       <view class="photo-icon">＋</view>
       <view class="photo-text">
-        <text class="photo-title">拍照 / 相册提取纹样</text>
-        <text class="photo-desc">{{extracted ? '已选图，像素提取能力待云环境接入' : '拍摄实物织锦/蜡染提取底纹（MVP 入口）'}}</text>
+        <text class="photo-title">拍照识纹</text>
+        <text class="photo-desc">从照片提取纹样，或打开我的贴纸</text>
       </view>
     </view>
   </view>
 
   <!-- 云端打样单 -->
-  <view class="paper-card panel" wx:if="{{authState === 'checking'}}">
-    <text class="order-empty">正在检查登录状态…</text>
-  </view>
-
-  <view class="paper-card panel" wx:elif="{{authState === 'signed-out'}}">
+  <view class="paper-card panel order-panel">
     <view class="panel-head">
-      <text class="section-title">登录后保存打样单</text>
+      <view class="order-heading"><text class="section-title">打样单</text><text class="order-description">保存当前物件与纹样搭配</text></view>
+      <button size="mini" class="signout" wx:if="{{authState === 'signed-in'}}" disabled="{{submitting}}" bindtap="onSignOut">退出登录</button>
     </view>
-    <login-panel bind:signedin="onSignedIn" />
-  </view>
-
-  <view class="paper-card panel" wx:else>
-    <view class="panel-head">
-      <text class="section-title">云端打样单</text>
-      <text class="signout" bindtap="onSignOut">退出登录</text>
-    </view>
-    <view class="order-list" wx:if="{{orderList.length > 0}}">
+    <view class="order-list" wx:if="{{authState === 'signed-in' && orderList.length > 0}}">
       <view class="order-item" wx:for="{{orderList}}" wx:key="id">
         <view class="order-thumb">
           <pattern-thumb pattern="{{item.thumbPattern}}" size="84rpx" bg="auto" />
@@ -141,10 +160,18 @@
         <text class="order-del" data-id="{{item.id}}" bindtap="onRemoveOrder">删除</text>
       </view>
     </view>
-    <view class="order-empty" wx:elif="{{orderError}}">{{orderError}}</view>
-    <view class="order-empty" wx:else>暂无打样记录，点击下方保存当前打样方案</view>
-    <view class="submit-btn {{submitting ? 'btn-disabled' : ''}}" bindtap="onSubmitOrder">
-      {{submitting ? '保存中…' : '保存为打样单'}}
+    <view class="order-empty" wx:elif="{{authState === 'signed-in' && orderError}}">{{orderError}}</view>
+    <view class="order-empty" wx:elif="{{authState === 'signed-in'}}">暂无打样记录，保存第一份搭配吧</view>
+    <button class="submit-btn" bindtap="onSubmitOrder" loading="{{submitting}}" disabled="{{submitting}}" hover-class="control-pressed">{{checkingSaveSession ? '检查登录状态…' : submitting ? '保存中…' : '保存打样单'}}</button>
+  </view>
+
+  <!-- Login is requested only after a save attempt; dismissing keeps the design. -->
+  <view class="login-overlay" wx:if="{{loginPromptVisible}}" bindtap="onCloseLoginPrompt" catchtouchmove="onStopPropagation">
+    <view class="login-dialog" catchtap="onStopPropagation" role="dialog" aria-modal="true" aria-label="登录后保存打样单">
+      <view class="login-dialog-head"><text class="section-title">登录后保存打样单</text><button size="mini" class="login-close" bindtap="onCloseLoginPrompt" aria-label="关闭登录窗口">×</button></view>
+      <text class="login-dialog-description">登录后将继续保存，当前搭配会保留。</text>
+      <scroll-view class="login-dialog-scroll" scroll-y="{{true}}" show-scrollbar="{{false}}"><login-panel bind:signedin="onSignedIn" /></scroll-view>
+      <button size="mini" class="login-later" bindtap="onCloseLoginPrompt">暂不登录，继续设计</button>
     </view>
   </view>
 

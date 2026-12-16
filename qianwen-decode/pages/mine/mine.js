@@ -1,6 +1,7 @@
 const { cloud } = require('../../utils/cloud');
 const { favorites, palettes, orders } = require('../../utils/stores.js');
 const engine = require('../../utils/pattern-engine.js');
+const { isStickerId, readVector } = require('../../utils/vector-stickers');
 
 const TABS = [
   { key: 'favorites', label: '收藏纹样' },
@@ -192,10 +193,22 @@ Page({
 
   onOpenOrderWorkshop: function (e) {
     const id = e.currentTarget.dataset.id;
+    if (isStickerId(id)) {
+      let vector;
+      try { vector = readVector(id); } catch (error) {}
+      if (!vector) {
+        wx.showToast({ title: '此贴纸在本机不可用', icon: 'none' });
+        return;
+      }
+    }
     if (id) {
       getApp().globalData.activePatternId = id;
     }
     wx.switchTab({ url: '/pages/workshop/workshop' });
+  },
+
+  onOpenStickerLibrary: function () {
+    wx.navigateTo({ url: '/pages/pattern-capture/pattern-capture?view=library' });
   },
 
   onGoDiscover: function () {

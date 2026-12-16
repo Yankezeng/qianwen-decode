@@ -11,16 +11,48 @@
       "disablePlugins": [],
       "outputPath": ""
     },
-    "useCompilerPlugins": false
+    "useCompilerPlugins": false,
+    "compileWorklet": false,
+    "uploadWithSourceMap": true,
+    "packNpmManually": false,
+    "minifyWXSS": true,
+    "minifyWXML": true,
+    "ignoreDevUnusedFiles": false,
+    "localPlugins": false,
+    "disableUseStrict": false,
+    "condition": false,
+    "swc": false,
+    "disableSWC": true
   },
   "compileType": "miniprogram",
   "simulatorPluginLibVersion": {},
   "packOptions": {
     "ignore": [],
-    "include": []
+    "include": [
+      {
+        "type": "file",
+        "value": "data/discover-photos.js"
+      },
+      {
+        "type": "file",
+        "value": "utils/discover-navigation.js"
+      },
+      {
+        "type": "file",
+        "value": "pages/discover/discover-cover.wxss"
+      },
+      {
+        "type": "folder",
+        "value": "assets/discover"
+      },
+      {
+        "type": "file",
+        "value": "packages/discover-media/discover-loop.mp4"
+      }
+    ]
   },
-  "appid": "wx014dd0b2fde1174b",
+  "appid": "wxba4cc7d002706b19",
   "projectname": "黔纹解码",
-  "miniprogramRoot": "./qianwen-decode/",
+  "miniprogramRoot": "qianwen-decode/",
   "editorSetting": {}
 }

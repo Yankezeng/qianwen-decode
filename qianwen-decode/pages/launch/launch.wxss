@@ -1,0 +1,160 @@
+page {
+  height: 100%;
+  background: #FFFFFF;
+}
+
+.launch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 100vh;
+  padding: env(safe-area-inset-top) 40rpx env(safe-area-inset-bottom);
+  overflow: hidden;
+  background: #FFFFFF;
+}
+
+.brand-stage {
+  position: relative;
+  width: 600rpx;
+  height: 600rpx;
+  flex-shrink: 0;
+  transform: translateY(-32rpx);
+  transition: opacity 260ms ease, transform 260ms ease;
+}
+
+.brand {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateY(-50%);
+}
+
+.launch-logo {
+  display: block;
+  width: 192rpx;
+  height: 192rpx;
+  opacity: 0;
+}
+
+.brand-name {
+  display: block;
+  margin-top: 34rpx;
+  padding-left: 8rpx;
+  color: #1B365D;
+  font-family: "Songti SC", "STSong", "SimSun", serif;
+  font-size: 40rpx;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 8rpx;
+  opacity: 0;
+}
+
+.sticker {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sticker-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sticker-butterfly {
+  top: 64rpx;
+  left: 0;
+  width: 158rpx;
+  height: 158rpx;
+  transform: rotate(-16deg);
+}
+
+.sticker-flower {
+  top: 58rpx;
+  right: 16rpx;
+  width: 128rpx;
+  height: 128rpx;
+  transform: rotate(12deg);
+}
+
+.sticker-fish {
+  right: 0;
+  bottom: 82rpx;
+  width: 148rpx;
+  height: 148rpx;
+  transform: rotate(17deg);
+}
+
+.sticker-leaf {
+  bottom: 42rpx;
+  left: 66rpx;
+  width: 108rpx;
+  height: 108rpx;
+  transform: rotate(-18deg);
+}
+
+/* Brand first; the four motifs then unfold into the surrounding space. */
+.is-playing .launch-logo {
+  animation: logo-appear 620ms 40ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+.is-playing .brand-name {
+  animation: name-appear 540ms 180ms ease-out both;
+}
+
+.is-playing .sticker-art {
+  animation: sticker-unfold 640ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+.is-playing .sticker {
+  animation: sticker-appear 640ms ease-out both;
+}
+
+.is-playing .sticker-butterfly,
+.is-playing .sticker-butterfly .sticker-art { animation-delay: 720ms; }
+.is-playing .sticker-flower,
+.is-playing .sticker-flower .sticker-art { animation-delay: 880ms; }
+.is-playing .sticker-fish,
+.is-playing .sticker-fish .sticker-art { animation-delay: 1040ms; }
+.is-playing .sticker-leaf,
+.is-playing .sticker-leaf .sticker-art { animation-delay: 1200ms; }
+
+.is-leaving .brand-stage {
+  opacity: 0;
+  transform: translateY(-40rpx);
+}
+
+@keyframes logo-appear {
+  from { opacity: 0; transform: translateY(12rpx) scale(0.86); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes name-appear {
+  from { opacity: 0; transform: translateY(12rpx); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes sticker-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes sticker-unfold {
+  from { transform: translateY(14rpx) scale(0.65); }
+  to { transform: translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-playing .launch-logo,
+  .is-playing .brand-name,
+  .is-playing .sticker,
+  .is-playing .sticker-art {
+    animation: none;
+    opacity: 1;
+  }
+}

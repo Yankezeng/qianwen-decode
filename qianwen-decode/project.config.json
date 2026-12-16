@@ -7,7 +7,13 @@
         "type": "folder"
       }
     ],
-    "include": []
+    "include": [
+      { "type": "file", "value": "data/discover-photos.js" },
+      { "type": "file", "value": "utils/discover-navigation.js" },
+      { "type": "file", "value": "pages/discover/discover-cover.wxss" },
+      { "type": "folder", "value": "assets/discover" },
+      { "type": "file", "value": "packages/discover-media/discover-loop.mp4" }
+    ]
   },
   "setting": {
     "bundle": false,
@@ -28,6 +34,7 @@
     ],
     "minifyWXSS": true,
     "minifyWXML": true,
+    "ignoreDevUnusedFiles": false,
     "localPlugins": false,
     "disableUseStrict": false,
     "useCompilerPlugins": false,
