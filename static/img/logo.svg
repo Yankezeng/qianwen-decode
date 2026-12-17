@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" fill="none">
+  <title>黔纹解码 · 纹生</title>
+  <desc>以纟与文重构纹字，丝线回环成圆，交织的笔画连接传统纹样与当代设计。</desc>
+  <g stroke="#F5F1E8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M139 28C76 35 29 86 28 150C27 192 47 232 80 257" stroke-width="23"/>
+    <path d="M177 28C242 37 291 92 292 158C293 181 286 204 276 223" stroke-width="23"/>
+    <path d="M106 276C160 299 223 283 258 245" stroke-width="23"/>
+    <path d="M108 64C99 87 84 110 67 131C62 137 65 142 73 142H118" stroke-width="23"/>
+    <path d="M128 109C113 140 94 164 72 185C67 190 69 195 77 195H115" stroke-width="23"/>
+    <path d="M58 236C79 232 101 224 124 212" stroke-width="21"/>
+    <path d="M151 121C182 124 220 121 256 111" stroke-width="24"/>
+    <path d="M164 152C178 195 208 227 254 249" stroke-width="24"/>
+    <path d="M235 147C218 201 177 246 129 278" stroke-width="25"/>
+  </g>
+  <path d="M187 59C205 58 215 69 213 89C194 91 182 80 187 59Z" fill="#F5F1E8"/>
+</svg>
